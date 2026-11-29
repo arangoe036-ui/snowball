@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap">
 <style>
-/* Layout: full-screen slope canvas, HUD floating on top, cards for menu / game over / shop. */
+/* Layout: full-screen slope canvas, HUD floating on top, cards for menu, missions, wardrobe, pass, shop. */
 :root{
-  --snow:#eef4fa; --ink:#1d3557; --muted:#5c7391; --ice:#bfe3f2; --accent:#ff6b4a; --gold:#ffc94a; --card:#ffffff; --line:#d6e3ef;
+  --snow:#eef4fa; --ink:#1d3557; --muted:#5c7391; --accent:#ff6b4a; --gold:#ffc94a; --card:#ffffff; --soft:#eef4fa; --tile:#f4f8fc; --blue:#2a6f97;
   --display:'Lilita One','Nunito',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
   color-scheme:light;
 }
@@ -19,57 +19,97 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--snow);color:var(
 #hud .big{font:400 34px/1 var(--display);letter-spacing:.5px;text-shadow:0 2px 0 #fff;font-variant-numeric:tabular-nums}
 #hud .small{font-weight:800;font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
 #hud .right{text-align:right}
-#hud[hidden]{display:none!important}
+#hud[hidden],[hidden]{display:none!important}
+#hBar{width:130px;height:6px;border-radius:3px;background:rgba(29,53,87,.15);margin-top:6px;overflow:hidden}
+#hBar i{display:block;height:100%;width:0;background:var(--blue)}
 .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5;background:rgba(29,53,87,.28)}
 .overlay.show{display:flex}
-.card{background:var(--card);border-radius:26px;padding:24px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(29,53,87,.25);max-height:100%;overflow:auto}
-.title{font:400 56px/1 var(--display);color:var(--ink);margin:2px 0 4px;letter-spacing:1px}
-.card h2{font:400 34px/1.1 var(--display);margin:4px 0}
+#rewardOv{z-index:8}#adOv{z-index:9}
+.card{background:var(--card);border-radius:26px;padding:22px 20px;max-width:390px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(29,53,87,.25);max-height:100%;overflow:auto}
+.card h2{font:400 32px/1.1 var(--display);margin:4px 0}
 .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
-.card p{color:var(--muted);margin:6px 0 4px;font-size:15px;line-height:1.4}
-.stats{display:flex;justify-content:center;gap:22px;margin:12px 0 4px}
-.stats b{display:block;font:400 24px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
-.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:400 20px var(--display);letter-spacing:.5px;cursor:pointer;margin-top:10px}
+.card p{color:var(--muted);margin:6px 0 4px;font-size:14px;line-height:1.4}
+.stats{display:flex;justify-content:center;gap:20px;margin:10px 0 4px}
+.stats b{display:block;font:400 22px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:400 20px var(--display);letter-spacing:.5px;cursor:pointer;margin-top:10px;color:var(--ink)}
 .btn.primary{background:var(--accent);color:#fff;box-shadow:0 4px 0 #d94a2b}
-.btn.ad{background:#2a6f97;color:#fff;box-shadow:0 4px 0 #1d4f6d}
-.btn.ghost{background:#eef4fa;color:var(--ink)}
+.btn.ad{background:var(--blue);color:#fff;box-shadow:0 4px 0 #1d4f6d}
+.btn.gold{background:var(--gold);color:#5a3b00;box-shadow:0 4px 0 #d9a520}
+.btn.ghost{background:var(--soft)}
 .btn:active{transform:translateY(2px)}
 .btn:disabled{opacity:.5}
-.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn:focus-visible,.tab:focus-visible,.item:focus-visible,.arrow:focus-visible,.chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tag{font:800 10px var(--body);letter-spacing:.08em;background:rgba(255,255,255,.25);border-radius:6px;padding:2px 6px;margin-left:8px;vertical-align:3px}
 .row{display:flex;gap:10px}.row .btn{flex:1}
 #adCount{font:400 52px var(--display);color:var(--accent);margin:6px 0}
-.shopItem{display:flex;align-items:center;gap:12px;background:#f4f8fc;border-radius:16px;padding:12px;margin-top:8px;text-align:left}
-.shopItem .grow{flex:1;min-width:0}
-.shopItem b{font:400 18px var(--display)}
-.shopItem span{display:block;font-size:12px;color:var(--muted);font-weight:700}
-.shopItem .btn{width:auto;margin:0;padding:9px 16px;font-size:16px}
-.swatch{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:inset -5px -6px 0 rgba(0,0,0,.12)}
-.flakes{font:400 18px var(--display);color:#2a6f97}
-.tabs{display:flex;gap:6px;background:#eef4fa;border-radius:14px;padding:4px;margin-top:10px}
-.tab{flex:1;border:0;border-radius:11px;padding:9px;font:400 16px var(--display);background:transparent;color:var(--muted);cursor:pointer}
+.menuTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arrow{width:44px;height:44px;flex:none;border:0;border-radius:14px;background:var(--soft);font:400 26px/1 var(--display);color:var(--ink);cursor:pointer}
+.arrow:disabled{opacity:.3}
+.mtnName{font:400 30px/1.1 var(--display)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.grid2 .btn{margin:0;font-size:17px;padding:12px 8px;position:relative}
+.badge{position:absolute;top:-7px;right:-5px;background:var(--accent);color:#fff;border-radius:999px;min-width:22px;height:22px;font:800 12px/22px var(--body);padding:0 6px}
+.chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{background:var(--soft);border-radius:999px;padding:6px 12px;font:800 13px var(--body);color:var(--ink);border:0}
+button.chip{cursor:pointer}
+.tabs{display:flex;gap:6px;background:var(--soft);border-radius:14px;padding:4px;margin-top:10px}
+.tab{flex:1;border:0;border-radius:11px;padding:9px 4px;font:400 15px var(--display);background:transparent;color:var(--muted);cursor:pointer}
 .tab.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(29,53,87,.12)}
-.pips{display:flex;gap:3px;margin-top:6px}
+.shopItem{display:flex;align-items:center;gap:12px;background:var(--tile);border-radius:16px;padding:12px;margin-top:8px;text-align:left}
+.shopItem .grow{flex:1;min-width:0}
+.shopItem b{font:400 17px var(--display)}
+.shopItem span{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.shopItem .btn{width:auto;margin:0;padding:9px 14px;font-size:16px}
+.pips{display:flex;gap:2px;margin-top:6px}
 .pip{flex:1;height:6px;border-radius:3px;background:#dbe6f1}
-.pip.on{background:#2a6f97}
+.pip.on{background:var(--blue)}
 .lvl{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font:400 18px var(--display);color:#fff}
-#oFlakes{font-weight:800;color:#2a6f97}
+.bar{height:8px;border-radius:4px;background:#dbe6f1;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+.rar{font:800 10px var(--body);letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:2px 6px;color:#fff;display:inline-block}
+.itemGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.item{background:var(--tile);border-radius:14px;padding:10px 6px;border:2px solid transparent;cursor:pointer;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.item.on{border-color:var(--accent);background:#fff4f0}
+.item.locked{opacity:.5;cursor:default}
+.item b{font:400 13px/1.1 var(--display);overflow-wrap:anywhere}
+.ico{width:46px;height:46px;border-radius:50%;flex:none;box-shadow:inset -5px -6px 0 rgba(0,0,0,.1)}
+.passHead{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px;text-align:left}
+.passRow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
+.tn{font:400 17px var(--display);display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--soft)}
+.tn.done{background:var(--blue);color:#fff}
+.cell{background:var(--tile);border-radius:12px;padding:8px;font-size:12px;font-weight:800;text-align:left;display:flex;flex-direction:column;gap:5px;min-width:0}
+.cell.prem{background:#fff6dd}
+.cell button{border:0;border-radius:9px;padding:6px;font:400 13px var(--display);cursor:pointer;background:var(--accent);color:#fff}
+.cell button:disabled{background:#dbe6f1;color:var(--muted);cursor:default}
+.colhead{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:12px}
+.rewardBig{font:400 40px/1.1 var(--display);margin:6px 0}
+.rewardIco{width:84px;height:84px;border-radius:50%;margin:10px auto;box-shadow:inset -8px -10px 0 rgba(0,0,0,.1)}
+#oFlakes,#oMiss{font-weight:800;color:var(--blue)}
+@media (prefers-reduced-motion: reduce){.btn:active{transform:none}}
 </style>
 
 <canvas id="cv"></canvas>
 <div id="hud" hidden>
-  <div><div class="big" id="hDist">0 m</div><div class="small" id="hScore">0 pts</div><div class="small" id="hTemp">-12.0°C</div></div>
-  <div class="right"><div class="big" id="hSize">48 cm</div><div class="small" id="hFlakes">0 flakes</div></div>
+  <div><div class="big" id="hDist">0 m</div><div id="hBar"><i id="hBarFill"></i></div><div class="small" id="hSummit">Summit 3,000 m</div><div class="small" id="hTemp">-12.0°C</div></div>
+  <div class="right"><div class="big" id="hSize">48 cm</div><div class="small" id="hFlakes">0 flakes</div><div class="small" id="hScore">0 pts</div></div>
 </div>
 
 <div class="overlay show" id="menuOv"><div class="card">
-  <div class="label">Downhill</div>
-  <div class="title">Snowball</div>
-  <p>Drag to steer. Roll over small things to grow.<br>Red ring means it is bigger than you.<br>The day is warming up. Keep growing or melt.</p>
-  <div class="stats"><div><span class="label">Best</span><b id="mBest">0 m</b></div><div><span class="label">Flakes</span><b id="mFlakes">0</b></div></div>
+  <div class="menuTop">
+    <button class="arrow" id="mPrev" aria-label="Previous mountain">‹</button>
+    <div><div class="label" id="mIdx">Mountain 1 of 6</div><div class="mtnName" id="mName">Pine Peak</div></div>
+    <button class="arrow" id="mNext" aria-label="Next mountain">›</button>
+  </div>
+  <p id="mBlurb"></p>
+  <div class="stats"><div><span class="label">Best</span><b id="mBest">0 m</b></div><div><span class="label">Summit</span><b id="mSummit">3,000 m</b></div><div><span class="label">Flakes</span><b id="mFlakes">0</b></div></div>
   <button class="btn primary" id="playBtn">Roll</button>
-  <button class="btn ghost" id="shopBtn">Upgrades and shop</button>
-  <button class="btn ghost" id="soundBtn">Sound on</button>
+  <div class="grid2">
+    <button class="btn ghost" id="missBtn">Missions<span class="badge" id="missBadge" hidden></span></button>
+    <button class="btn ghost" id="shopBtn">Upgrades<span class="badge" id="upBadge" hidden></span></button>
+    <button class="btn ghost" id="wardBtn">Wardrobe</button>
+    <button class="btn ghost" id="passBtn">Snow Pass<span class="badge" id="passBadge" hidden></span></button>
+  </div>
+  <div class="chips"><span class="chip" id="streakChip">Day 1 streak</span><span class="chip" id="shardChip" hidden></span><button class="chip" id="soundBtn">Sound on</button></div>
 </div></div>
 
 <div class="overlay" id="overOv"><div class="card">
@@ -77,10 +117,57 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--snow);color:var(
   <h2 id="oDist">0 m</h2>
   <div class="stats"><div><span class="label">Score</span><b id="oScore">0</b></div><div><span class="label">Peak size</span><b id="oPeak">0</b></div><div><span class="label">Best</span><b id="oBest">0</b></div></div>
   <p id="oFlakes"></p>
+  <p id="oMiss"></p>
   <button class="btn ad" id="reviveBtn">Keep rolling<span class="tag">AD</span></button>
   <button class="btn ad" id="doubleBtn">Double flakes<span class="tag">AD</span></button>
   <button class="btn primary" id="againBtn">Roll again</button>
   <div class="row"><button class="btn ghost" id="upFromOver">Upgrades</button><button class="btn ghost" id="menuBtn">Menu</button></div>
+</div></div>
+
+<div class="overlay" id="shopOv"><div class="card">
+  <div class="label">Upgrades</div>
+  <h2 id="sFlakes">0 flakes</h2>
+  <div class="tabs"><button class="tab on" id="tabUp">Upgrades</button><button class="tab" id="tabMelt">Big Melt</button></div>
+  <div id="shopList"></div>
+  <button class="btn ad" id="freeBtn">Get 100 flakes<span class="tag">AD</span></button>
+  <button class="btn ghost" id="shopClose">Back</button>
+</div></div>
+
+<div class="overlay" id="missOv"><div class="card">
+  <div class="label">Daily missions</div>
+  <h2>Today</h2>
+  <p id="missNote"></p>
+  <div id="missList"></div>
+  <button class="btn ghost" id="missClose">Back</button>
+</div></div>
+
+<div class="overlay" id="wardOv"><div class="card">
+  <div class="label">Wardrobe</div>
+  <h2 id="wCount">0 of 0 collected</h2>
+  <div class="tabs"><button class="tab on" id="wtSkin">Skins</button><button class="tab" id="wtHat">Hats</button><button class="tab" id="wtTrail">Trails</button></div>
+  <div class="itemGrid" id="wList"></div>
+  <div class="row"><button class="btn gold" id="chestBuy" style="font-size:17px">Chest · 350</button><button class="btn ad" id="chestFree" style="font-size:17px">Free chest<span class="tag">AD</span></button></div>
+  <button class="btn ghost" id="wardClose">Back</button>
+</div></div>
+
+<div class="overlay" id="passOv"><div class="card">
+  <div class="label" id="pSeason">Snow Pass</div>
+  <div class="passHead"><div><b style="font:400 26px var(--display)" id="pTier">Tier 0</b><div class="label" id="pXp">0 / 600 XP</div></div><button class="btn gold" id="pBuy" style="width:auto;margin:0;padding:10px 14px;font-size:15px">Premium $4.99</button></div>
+  <div class="bar"><i id="pBar" style="width:0"></i></div>
+  <p>Earn XP from every meter you roll and every mission you finish.</p>
+  <button class="btn primary" id="pClaimAll">Claim all</button>
+  <div class="colhead"><span></span><span class="label">Free</span><span class="label">Premium</span></div>
+  <div id="pList"></div>
+  <div class="shopItem"><div class="ico" style="background:var(--gold)"></div><div class="grow"><b>Remove ads</b><span id="noAdsTxt">$3.99 · test purchase in this prototype</span></div><button class="btn primary" id="noAdsBtn">Buy</button></div>
+  <button class="btn ghost" id="passClose">Back</button>
+</div></div>
+
+<div class="overlay" id="rewardOv"><div class="card">
+  <div class="label" id="rLabel">Reward</div>
+  <div class="rewardIco" id="rIco"></div>
+  <div class="rewardBig" id="rTitle">+100 flakes</div>
+  <p id="rText"></p>
+  <button class="btn primary" id="rOk">Nice</button>
 </div></div>
 
 <div class="overlay" id="adOv"><div class="card">
@@ -91,26 +178,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--snow);color:var(
   <button class="btn primary" id="adClose" disabled>Collect reward</button>
 </div></div>
 
-<div class="overlay" id="shopOv"><div class="card">
-  <div class="label">Shop</div>
-  <h2 class="flakes" id="sFlakes">0 flakes</h2>
-  <div class="tabs"><button class="tab on" id="tabUp">Upgrades</button><button class="tab" id="tabSkin">Skins</button></div>
-  <div id="shopList"></div>
-  <button class="btn ad" id="freeBtn">Get 100 flakes<span class="tag">AD</span></button>
-  <button class="btn ghost" id="shopClose">Back</button>
-</div></div>
-
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now();
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = n => Math.round(n).toLocaleString();
 
 /* ================= WORLD CONTENT ================= */
 // size = how big the ball must be to smash it. fw = footprint half-width as a share of size.
@@ -130,48 +205,106 @@ const TYPES = [
   { id: 'spire', name: 'ice spire', size: 260, zone: 3, fw: .7, w: 2 },
   { id: 'block', name: 'apartment block', size: 380, zone: 4, fw: 1, w: 1.5 },
 ];
-const ZONES = [
-  { name: 'Pine Slope', m: 0, bg: '#eef4fa' },
-  { name: 'Mountain Village', m: 400, bg: '#f2f1f7' },
-  { name: 'Ski Resort', m: 1000, bg: '#e9f2fb' },
-  { name: 'Glacier', m: 1800, bg: '#e1f0f6' },
-  { name: 'Snowy City', m: 2800, bg: '#edeef3' },
-];
-const SKINS = {
-  classic: { name: 'Classic', price: 0, base: '#ffffff', dot: '#c7d9ea', shade: '#cfdff0' },
-  leopard: { name: 'Snow Leopard', price: 120, base: '#fff7e6', dot: '#8a6a3a', shade: '#ead9b8' },
-  candy:   { name: 'Candy Cane', price: 250, base: '#ffffff', dot: '#ff4d6d', shade: '#f3d3db' },
-  gold:    { name: 'Golden', price: 600, base: '#ffe08a', dot: '#c9930c', shade: '#e8b94a' },
-};
+const ZONE_M = [0, 400, 1000, 1800, 2800];
+const WALL_TYPES = ['tree', 'fence', 'fence', 'spire', 'block'];
 
-/* ================= PERMANENT UPGRADES (bought with flakes; you always start small) ================= */
-const UPGRADES = [
-  { id: 'pack',   name: 'Packed Snow',    desc: 'Grow faster on fresh snow',          col: '#3a86c8', max: 10, base: 40, fx: l => '+' + (12 * l) + '% growth' },
-  { id: 'cold',   name: 'Cold Core',      desc: 'Melt slower, and the day warms slower', col: '#5e60ce', max: 10, base: 60, fx: l => '-' + (6 * l) + '% melt, ' + Math.round(100 * TUNE.warmSlow * l) + '% slower warming' },
-  { id: 'hard',   name: 'Ice Shell',      desc: 'Lose less size when you crash',      col: '#2a9d8f', max: 8,  base: 80, fx: l => 'lose ' + (40 - 2.5 * l) + '% per crash' },
-  { id: 'heavy',  name: 'Heavy Roll',     desc: 'Smashing things grows you more',     col: '#e76f51', max: 10, base: 70, fx: l => '+' + (10 * l) + '% smash growth' },
-  { id: 'magnet', name: 'Flake Magnet',   desc: 'Pull in flakes from farther away',   col: '#e9c46a', max: 6,  base: 30, fx: l => (1 + .6 * l).toFixed(1) + 'x reach' },
-  { id: 'aval',   name: 'Long Avalanche', desc: 'Avalanche lasts longer, shows up more', col: '#1d3557', max: 6, base: 90, fx: l => (5 + l) + 's avalanche' },
+// Each mountain: harder melt and danger, a special mechanic, bigger flake rewards, higher upgrade caps once unlocked.
+const MOUNTAINS = [
+  { id: 'pine', name: 'Pine Peak', summit: 3000, melt: 1, danger: 0, reward: 1, cap: 0, mech: null,
+    blurb: 'Drag to steer. Smash smaller things to grow. A red ring means it is bigger than you. Keep growing or melt.',
+    zones: ['Pine Slope', 'Mountain Village', 'Ski Resort', 'Glacier', 'Snowy City'],
+    bgs: ['#eef4fa', '#f2f1f7', '#e9f2fb', '#e1f0f6', '#edeef3'],
+    pal: { tree: ['#2d6a4f', '#1b4332'], trunk: '#6b4226', rock: '#6c757d', rock2: '#868e96', cap: '#ffffff' } },
+  { id: 'alps', name: 'The Alps', summit: 3000, melt: 1.8, danger: .02, reward: 1.5, cap: 2, mech: 'ice',
+    blurb: 'Icy slopes everywhere. Ice has no grip and no fresh snow to grow on.',
+    zones: ['Meadow Slope', 'Chalet Village', 'Cable Car Station', 'Ice Falls', 'Alpine Town'],
+    bgs: ['#eff7f3', '#f3f4f0', '#e9f4f6', '#dff1f5', '#eef0f2'],
+    pal: { tree: ['#3a7d44', '#24553a'], trunk: '#7a4b2a', rock: '#7d8590', rock2: '#9aa3ad', cap: '#ffffff' } },
+  { id: 'himalaya', name: 'Himalaya', summit: 3000, melt: 2.9, danger: .04, reward: 2, cap: 4, mech: 'crevasse',
+    blurb: 'Crevasses swallow small snowballs. Grow wider than the gap to roll right over it.',
+    zones: ['Base Camp', 'Prayer Flag Pass', 'Khumbu Icefall', 'Death Zone', 'Summit Ridge'],
+    bgs: ['#eceff7', '#ebe9f3', '#e6eaf5', '#dfe6f2', '#e9e8f0'],
+    pal: { tree: ['#355e3b', '#203d26'], trunk: '#5d4037', rock: '#5c5470', rock2: '#7a7290', cap: '#ffffff' } },
+  { id: 'arctic', name: 'Arctic', summit: 3000, melt: 4.8, danger: .05, reward: 2.6, cap: 6, mech: 'wind',
+    blurb: 'Polar wind gusts shove you sideways. Watch for the warning and lean into it.',
+    zones: ['Pack Ice', 'Penguin Colony', 'Research Station', 'Blue Ice', 'Frozen Harbor'],
+    bgs: ['#eaf6fb', '#e5f3fa', '#e1f0f9', '#daedf7', '#e6eff5'],
+    pal: { tree: ['#2f6f73', '#1d4e52'], trunk: '#4e5d63', rock: '#7895a2', rock2: '#9fb8c4', cap: '#ffffff' } },
+  { id: 'volcano', name: 'Volcano Spring', summit: 3000, melt: 7.8, danger: .06, reward: 3.3, cap: 8, mech: 'lava',
+    blurb: 'Lava streams cross the slope and melt you fast. Find the gaps.',
+    zones: ['Ash Fields', 'Hot Springs', 'Basalt Steps', 'Magma Glacier', 'Crater Town'],
+    bgs: ['#f6efe9', '#f4ebe4', '#f2e6de', '#efe1d7', '#f1e8e3'],
+    pal: { tree: ['#4a5d3a', '#33422a'], trunk: '#4a3426', rock: '#3d3a3a', rock2: '#5a5555', cap: '#d8cfc8' } },
+  { id: 'candy', name: 'Candy Mountain', summit: 3000, melt: 13.5, danger: .07, reward: 4, cap: 10, mech: 'sugar',
+    blurb: 'Sugar rush patches give speed and huge growth, but the slope is packed.',
+    zones: ['Gumdrop Hills', 'Lollipop Lane', 'Frosting Falls', 'Rock Candy Caves', 'Sweet City'],
+    bgs: ['#fdf0f6', '#fbeef8', '#f6effc', '#f0f2fd', '#fdf3ee'],
+    pal: { tree: ['#ff8fab', '#ffb3c6'], trunk: '#ffffff', rock: '#c77dff', rock2: '#e0aaff', cap: '#fff0f6' } },
 ];
-// Tuning knobs: base run ~100 m, a week of upgrades ~3000 m.
-const TUNE = { m0: .05, m1: .008, m2: .00007, warmSlow: .06, distK: 250, distPow: .82, tempRate: .2 };
-let ups = store.get('snow.ups', {});
-const lvl = id => ups[id] || 0;
-const upCost = (u, l) => Math.round(u.base * .5 * Math.pow(1.4, l));
-const UP = {
-  pack: () => 1 + .12 * lvl('pack'),
-  cold: () => 1 - .06 * lvl('cold'),
-  hard: () => .4 - .025 * lvl('hard'),
-  heavy: () => 1 + .1 * lvl('heavy'),
-  magnet: () => 1 + .6 * lvl('magnet'),
-  aval: () => 5 + lvl('aval'),
+
+/* ================= COLLECTION ================= */
+const RARITY = [
+  { name: 'Common', col: '#8d99ae', w: 60, dup: 40 },
+  { name: 'Rare', col: '#3a86c8', w: 28, dup: 100 },
+  { name: 'Epic', col: '#9d4edd', w: 10, dup: 250 },
+  { name: 'Legendary', col: '#f4a300', w: 2, dup: 800 },
+];
+// src: chest (in chest pool), base (starter), pass (Snow Pass premium), melt (Big Melt reward)
+const ITEMS = {
+  skin: {
+    classic: { n: 'Classic', r: 0, src: 'base', base: '#ffffff', dot: '#c7d9ea', shade: '#cfdff0' },
+    mint:    { n: 'Mint', r: 0, src: 'chest', base: '#e8fff4', dot: '#2ec4b6', shade: '#bfeee0' },
+    ocean:   { n: 'Ocean', r: 0, src: 'chest', base: '#e0f4ff', dot: '#0077b6', shade: '#b8def5' },
+    leopard: { n: 'Snow Leopard', r: 1, src: 'chest', base: '#fff7e6', dot: '#8a6a3a', shade: '#ead9b8', big: 1.8 },
+    candy:   { n: 'Candy Cane', r: 1, src: 'chest', base: '#ffffff', dot: '#ff4d6d', shade: '#f3d3db', big: 1.4 },
+    panda:   { n: 'Panda', r: 1, src: 'chest', base: '#ffffff', dot: '#222222', shade: '#d9d9d9', big: 2 },
+    lava:    { n: 'Lava Core', r: 2, src: 'chest', base: '#ffd6c2', dot: '#e63946', shade: '#f4a582', big: 1.3 },
+    gold:    { n: 'Golden', r: 2, src: 'chest', base: '#ffe08a', dot: '#c9930c', shade: '#e8b94a' },
+    galaxy:  { n: 'Galaxy', r: 3, src: 'chest', base: '#c9c3ff', dot: '#ffffff', shade: '#5a4fcf', big: .7 },
+    northern:{ n: 'Northern Lights', r: 3, src: 'pass', base: '#d8fff1', dots: ['#2ec4b6', '#7b2cbf', '#80ffdb'], shade: '#9ad1d4' },
+    diamond: { n: 'Diamond', r: 3, src: 'pass', base: '#f1fbff', dots: ['#90e0ef', '#ffffff', '#caf0f8'], shade: '#ade8f4' },
+    prism:   { n: 'Prism', r: 3, src: 'melt', base: '#ffffff', dots: ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'], shade: '#e0e0f0' },
+  },
+  hat: {
+    none:      { n: 'No hat', r: 0, src: 'base', col: '#dbe6f1' },
+    beanie:    { n: 'Beanie', r: 0, src: 'chest', col: '#e63946' },
+    party:     { n: 'Party Hat', r: 0, src: 'chest', col: '#ffca3a' },
+    tophat:    { n: 'Top Hat', r: 1, src: 'chest', col: '#222222' },
+    headphones:{ n: 'Headphones', r: 1, src: 'chest', col: '#3a86c8' },
+    viking:    { n: 'Viking', r: 2, src: 'chest', col: '#adb5bd' },
+    antlers:   { n: 'Antlers', r: 2, src: 'pass', col: '#8b5a2b' },
+    crown:     { n: 'Crown', r: 3, src: 'melt', col: '#f4a300' },
+  },
+  trail: {
+    plain:   { n: 'Packed Snow', r: 0, src: 'base', cols: ['#d9e5f1', '#e4edf6'] },
+    mint:    { n: 'Mint Trail', r: 0, src: 'chest', cols: ['#c9eee2', '#e0f6ef'] },
+    sparkle: { n: 'Sparkle', r: 1, src: 'chest', cols: ['#d9e5f1', '#eef4fb'], fx: '#ffffff' },
+    fire:    { n: 'Fire', r: 2, src: 'chest', cols: ['#ffcfae', '#ffe5d1'], fx: '#ff8c42' },
+    gold:    { n: 'Gold Dust', r: 2, src: 'chest', cols: ['#f3e0a3', '#faefc9'], fx: '#ffd166' },
+    rainbow: { n: 'Rainbow', r: 3, src: 'chest', rainbow: true },
+    storm:   { n: 'Snowstorm', r: 2, src: 'pass', cols: ['#cfdcea', '#e6eef7'], fx: '#ffffff', heavy: true },
+    aurora:  { n: 'Aurora', r: 3, src: 'melt', aurora: true },
+  },
 };
+const ITEM_KINDS = ['skin', 'hat', 'trail'];
+
+/* ================= UPGRADES ================= */
+const UPGRADES = [
+  { id: 'pack',   name: 'Packed Snow',    desc: 'Grow faster on fresh snow',             col: '#3a86c8', max: 10, base: 40, fx: l => '+' + (12 * l) + '% growth' },
+  { id: 'cold',   name: 'Cold Core',      desc: 'Melt slower, and the day warms slower', col: '#5e60ce', max: 10, base: 60, fx: l => '-' + Math.round(100 * (1 - Math.pow(.91, l))) + '% melt and warming' },
+  { id: 'hard',   name: 'Ice Shell',      desc: 'Lose less size when you crash',         col: '#2a9d8f', max: 8,  base: 80, fx: l => 'lose ' + Math.round(40 * Math.pow(.9, l)) + '% per crash' },
+  { id: 'heavy',  name: 'Heavy Roll',     desc: 'Smashing things grows you more',        col: '#e76f51', max: 10, base: 70, fx: l => '+' + (10 * l) + '% smash growth' },
+  { id: 'magnet', name: 'Flake Magnet',   desc: 'Pull in flakes from farther away',      col: '#e9c46a', max: 6,  base: 30, fx: l => (1 + .6 * l).toFixed(1) + 'x reach' },
+  { id: 'aval',   name: 'Long Avalanche', desc: 'Avalanche lasts longer, shows up more', col: '#1d3557', max: 6,  base: 90, fx: l => (5 + l) + 's avalanche' },
+];
+// Tuning knobs: base run ~100 m, a week of upgrades ~3000 m (the first summit).
+const TUNE = { m0: .05, m1: .008, m2: .00007, distK: 250, distPow: .82, tempRate: .2 };
 
 /* ================= MONETIZATION + ANALYTICS HOOKS (mock) =================
    Swap the bodies for AdMob / RevenueCat / Firebase in the native build.
    Gameplay difficulty never reads anything in this block. */
 const Ads = {
-  get removed() { return store.get('snow.noads', false); },
+  get removed() { return P.noads; },
   rewarded(placement) { track('ad_rewarded', { placement }); return mockAd('Rewarded ad', placement, 3); },
   interstitial(placement) { if (this.removed) return Promise.resolve(true); track('ad_interstitial', { placement }); return mockAd('Ad break', placement, 2); },
 };
@@ -186,23 +319,171 @@ function mockAd(kind, placement, secs) {
 }
 function track(event, data) { console.debug('[track]', event, data || {}); }
 
-/* ================= PERSISTENCE ================= */
-let best = store.get('snow.best', 0);
-let flakes = store.get('snow.flakes', 0);
-let owned = store.get('snow.skins', ['classic']);
-let skinId = store.get('snow.skin', 'classic');
-let muted = store.get('snow.muted', false);
-let runs = store.get('snow.runs', 0);
+/* ================= PROFILE (one save object, migrated from the old keys) ================= */
+const SAVE_KEY = 'snow.save.v2';
+const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return today(d); };
+const seasonId = () => today().slice(0, 7);
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function freshProfile() {
+  return { flakes: 0, best: {}, ups: {}, owned: { skin: ['classic'], hat: ['none'], trail: ['plain'] }, equip: { skin: 'classic', hat: 'none', trail: 'plain' },
+    mtn: 0, unlocked: 1, summits: {}, shards: 0, melts: 0, daily: null, streak: { last: '', count: 0 }, pass: null,
+    freeFlakes: { day: '', n: 0 }, freeChest: '', games: 0, runs: 0, noads: false, muted: false };
+}
+function loadProfile() {
+  let p = lsGet(SAVE_KEY, null);
+  if (!p) {
+    p = freshProfile();
+    p.flakes = lsGet('snow.flakes', 0); p.ups = lsGet('snow.ups', {}); p.best = { pine: lsGet('snow.best', 0) };
+    p.runs = lsGet('snow.runs', 0); p.games = lsGet('snow.games', 0); p.muted = lsGet('snow.muted', false); p.noads = lsGet('snow.noads', false);
+    for (const s of lsGet('snow.skins', [])) if (ITEMS.skin[s] && !p.owned.skin.includes(s)) p.owned.skin.push(s);
+    const sk = lsGet('snow.skin', 'classic'); if (p.owned.skin.includes(sk)) p.equip.skin = sk;
+  }
+  const f = freshProfile();
+  for (const k in f) if (p[k] === undefined) p[k] = f[k];
+  return p;
+}
+let P = loadProfile();
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) {} }
+let M = MOUNTAINS[P.mtn] || MOUNTAINS[0];
+
+const lvl = id => P.ups[id] || 0;
+const totalLevels = () => UPGRADES.reduce((a, u) => a + lvl(u.id), 0);
+const capOf = u => u.max + Math.round(MOUNTAINS[P.unlocked - 1].cap * u.max / 10);
+const upCost = (u, l) => Math.round(u.base * .5 * Math.pow(1.4, l));
+const SH = { flakes: () => 1 + .04 * P.shards, grow: () => 1 + .02 * P.shards };
+const UP = {
+  pack: () => (1 + .12 * lvl('pack')) * SH.grow(),
+  cold: () => Math.pow(.91, lvl('cold')),
+  warm: () => Math.pow(.91, lvl('cold')),
+  hard: () => .4 * Math.pow(.9, lvl('hard')),
+  heavy: () => (1 + .1 * lvl('heavy')) * SH.grow(),
+  magnet: () => 1 + .6 * lvl('magnet'),
+  aval: () => 5 + lvl('aval'),
+};
+
+/* ================= DAILY MISSIONS + STREAK ================= */
+const MISSION_POOL = [
+  { id: 'smash', ev: 'smash', tiers: [40, 80, 140], text: n => `Smash ${n} things` },
+  { id: 'big', ev: 'smashBig', tiers: [2, 5, 10], text: n => `Smash ${n} cabins or bigger` },
+  { id: 'tree', ev: 'smashTree', tiers: [10, 20, 35], text: n => `Smash ${n} trees` },
+  { id: 'dist1', ev: 'runDist', max: true, tiers: [120, 400, 1200], text: n => `Roll ${fmt(n)} m in one run` },
+  { id: 'distT', ev: 'dist', tiers: [300, 900, 2500], text: n => `Roll ${fmt(n)} m in total` },
+  { id: 'aval', ev: 'aval', tiers: [1, 2, 4], text: n => `Catch ${n} avalanche${n > 1 ? 's' : ''}` },
+  { id: 'flake', ev: 'flake', tiers: [25, 60, 120], text: n => `Pick up ${n} flakes` },
+  { id: 'size', ev: 'size', max: true, tiers: [1.5, 4, 10], text: n => `Grow to ${n} m wide` },
+  { id: 'combo', ev: 'combo', max: true, tiers: [5, 8, 10], text: n => `Hit a SMASH x${n} combo` },
+  { id: 'runs', ev: 'run', tiers: [3, 5, 8], text: n => `Play ${n} runs` },
+];
+const MISSION_REWARD = [60, 100, 150];
+const STREAK_REWARDS = [50, 80, 120, 160, 220, 300, 'chest'];
+function seeded(str) { let h = 1779033703; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+function ensureDaily() {
+  const d = today();
+  if (P.daily && P.daily.day === d) return;
+  const tier = totalLevels() < 12 ? 0 : (totalLevels() < 35 && P.unlocked < 2) ? 1 : 2;
+  const rnd = seeded(d), pool = MISSION_POOL.slice(), list = [];
+  while (list.length < 3) { const m = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; list.push({ id: m.id, target: m.tiers[tier], prog: 0, claimed: false }); }
+  P.daily = { day: d, tier, list, bonus: false }; save();
+}
+const missionDef = id => MISSION_POOL.find(m => m.id === id);
+function mission(ev, val = 1) {
+  if (!P.daily) return;
+  for (const m of P.daily.list) {
+    const def = missionDef(m.id); if (def.ev !== ev || m.claimed) continue;
+    const was = m.prog >= m.target;
+    m.prog = def.max ? Math.max(m.prog, val) : m.prog + val;
+    if (!was && m.prog >= m.target && mode === 'play' && S) pop('MISSION DONE', '#2a9d8f', 24);
+  }
+}
+const missionsReady = () => P.daily ? P.daily.list.filter(m => !m.claimed && m.prog >= m.target).length + (!P.daily.bonus && P.daily.list.every(m => m.claimed) ? 1 : 0) : 0;
+function checkStreak() {
+  const d = today(); if (P.streak.last === d) return;
+  P.streak.count = P.streak.last === yesterday() ? P.streak.count + 1 : 1;
+  P.streak.last = d;
+  const rw = STREAK_REWARDS[(P.streak.count - 1) % 7];
+  addXP(50);
+  if (rw === 'chest') { save(); queueChest(`Day ${P.streak.count} streak chest`); }
+  else { P.flakes += rw; save(); queueReward({ label: `Day ${P.streak.count} streak`, title: '+' + rw + ' flakes', text: 'Come back tomorrow to keep the streak. Day 7 gives a chest.', ico: '#7ec8ff' }); }
+  track('streak', { count: P.streak.count });
+}
+
+/* ================= SNOW PASS ================= */
+const PASS_TIERS = 20, PASS_XP = 600;
+function ensurePass() { if (!P.pass || P.pass.season !== seasonId()) { P.pass = { season: seasonId(), xp: 0, premium: false, free: [], prem: [] }; save(); } }
+function addXP(n) { ensurePass(); P.pass.xp += Math.round(n); }
+const passTier = () => Math.min(PASS_TIERS, Math.floor(P.pass.xp / PASS_XP));
+const PASS_PREM_ITEMS = { 5: ['skin', 'northern'], 10: ['hat', 'antlers'], 15: ['trail', 'storm'], 20: ['skin', 'diamond'] };
+function passReward(track, t) {
+  if (track === 'free') return t % 5 === 0 ? { chest: 1 } : { flakes: 80 + 20 * t };
+  if (PASS_PREM_ITEMS[t]) return { item: PASS_PREM_ITEMS[t] };
+  return t % 2 ? { chest: 1 } : { flakes: 200 + 30 * t };
+}
+const rewardText = r => r.chest ? 'Chest' : r.flakes ? fmt(r.flakes) + ' flakes' : ITEMS[r.item[0]][r.item[1]].n;
+function passClaimable() { ensurePass(); const t = passTier(); let n = 0; for (let i = 1; i <= t; i++) { if (!P.pass.free.includes(i)) n++; if (P.pass.premium && !P.pass.prem.includes(i)) n++; } return n; }
+function claimPass(track, t) {
+  const list = track === 'free' ? P.pass.free : P.pass.prem; if (list.includes(t) || t > passTier()) return;
+  if (track === 'prem' && !P.pass.premium) return;
+  list.push(t); const r = passReward(track, t);
+  if (r.flakes) { P.flakes += r.flakes; queueReward({ label: `Snow Pass tier ${t}`, title: '+' + fmt(r.flakes) + ' flakes', ico: '#7ec8ff' }); }
+  if (r.chest) queueChest(`Snow Pass tier ${t}`);
+  if (r.item) grantItem(r.item[0], r.item[1], `Snow Pass tier ${t}`);
+  save();
+}
+
+/* ================= CHESTS + ITEMS ================= */
+const rewardQueue = [];
+let rewardOpen = false;
+function queueReward(r) { rewardQueue.push(r); if (!rewardOpen) nextReward(); }
+function nextReward() {
+  const r = rewardQueue.shift();
+  if (!r) { rewardOpen = false; $('rewardOv').classList.remove('show'); refreshOpenCard(); return; }
+  rewardOpen = true;
+  $('rLabel').textContent = r.label || 'Reward';
+  $('rTitle').textContent = r.title; $('rText').textContent = r.text || '';
+  $('rTitle').style.color = r.color || 'var(--ink)';
+  $('rIco').style.background = r.ico || '#7ec8ff';
+  $('rewardOv').classList.add('show');
+  tone(660, .1); setTimeout(() => tone(990, .16), 90);
+}
+$('rOk').onclick = () => nextReward();
+function itemIco(kind, it) {
+  if (kind === 'skin') { const d = it.dots ? it.dots[0] : it.dot; return `radial-gradient(circle at 35% 35%,#fff 0 12%,${it.base} 13% 50%,${d} 51% 58%,${it.base} 59% 72%,${it.shade} 73%)`; }
+  if (kind === 'trail') { if (it.rainbow) return 'linear-gradient(90deg,#ff595e,#ffca3a,#8ac926,#1982c4,#6a4c93)'; if (it.aurora) return 'linear-gradient(90deg,#80ffdb,#7b2cbf,#2ec4b6)'; return `linear-gradient(90deg,${it.cols[0]},${it.fx || it.cols[1]})`; }
+  return `radial-gradient(circle at 50% 60%,${it.col} 0 45%,#ffffff 46%)`;
+}
+function grantItem(kind, id, source) {
+  const it = ITEMS[kind][id];
+  if (P.owned[kind].includes(id)) {
+    const refund = RARITY[it.r].dup; P.flakes += refund;
+    queueReward({ label: source, title: it.n, text: `Already owned, turned into ${refund} flakes.`, ico: itemIco(kind, it), color: RARITY[it.r].col });
+  } else {
+    P.owned[kind].push(id);
+    queueReward({ label: source + ' · ' + RARITY[it.r].name + ' ' + kind, title: it.n, text: 'New! Equip it in the Wardrobe.', ico: itemIco(kind, it), color: RARITY[it.r].col });
+  }
+  save(); track('item', { kind, id, source });
+}
+function queueChest(source) {
+  // roll a rarity, then prefer an item you do not own yet
+  let r = Math.random() * 100, rar = 0;
+  for (let i = 0; i < RARITY.length; i++) { r -= RARITY[i].w; if (r <= 0) { rar = i; break; } }
+  const pool = [];
+  for (const k of ITEM_KINDS) for (const [id, it] of Object.entries(ITEMS[k])) if (it.src === 'chest' && it.r === rar) pool.push([k, id]);
+  const fresh = pool.filter(([k, id]) => !P.owned[k].includes(id));
+  const pick = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))];
+  grantItem(pick[0], pick[1], source);
+}
+function collected() { let have = 0, all = 0; for (const k of ITEM_KINDS) for (const id in ITEMS[k]) { all++; if (P.owned[k].includes(id)) have++; } return [have, all]; }
 
 /* ================= AUDIO ================= */
 let AC, noiseBuf;
 function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); noiseBuf = AC.createBuffer(1, AC.sampleRate * .4, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return AC; }
 function tone(f, d = .1, type = 'sine', v = .05) {
-  if (muted) return;
+  if (P.muted) return;
   try { const a = ac(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d); } catch (e) {}
 }
 function crunch(v = .12, d = .12, freq = 900) {
-  if (muted) return;
+  if (P.muted) return;
   try { const a = ac(), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d); s.connect(f).connect(g).connect(a.destination); s.start(); s.stop(a.currentTime + d); } catch (e) {}
 }
 
@@ -216,23 +497,26 @@ let S = null, mode = 'menu';
 const targetPx = r => 18 + 42 * (1 - Math.exp(-(r - 12) / 160)); // on-screen ball radius for a given size
 function newState(startR) {
   return { x: 0, y: 0, tx: 0, r: startR, peak: startR, scale: targetPx(startR) / startR, camX: 0, t: 0,
-    dist: 0, objs: [], patches: [], flk: [], parts: [], pops: [], trail: [], spawnY: 0, score: 0, flakesRun: 0,
-    inv: 0, aval: 0, combo: 0, comboT: 0, comeback: 0, zone: 0, zoneT: 0, shake: 0, on: null, revived: false, doubled: false, dead: false };
+    dist: 0, objs: [], patches: [], flk: [], parts: [], pops: [], trail: [], spawnY: 0, score: 0, pick: 0, flakesRun: 0, paid: 0, distCounted: 0,
+    inv: 0, aval: 0, sugar: 0, combo: 0, comboT: 0, comeback: 0, zone: 0, zoneT: 0, shake: 0, on: null, gust: null, nextGust: 8,
+    summited: false, revived: false, doubled: false, dead: false };
 }
 const meters = () => Math.floor(S.dist);
-const warmT = () => S.t * (1 - TUNE.warmSlow * lvl('cold'));
-const tempC = () => -12 + warmT() * TUNE.tempRate;
-const zoneIdx = () => { let z = 0; ZONES.forEach((zz, i) => { if (meters() >= zz.m) z = i; }); return z; };
+const warmT = () => S.t * UP.warm();
+const tempC = () => -12 + warmT() * TUNE.tempRate * (1 + (M.melt - 1) * .25);
+const zoneIdx = () => { let z = 0; ZONE_M.forEach((m, i) => { if (meters() >= m) z = i; }); return z; };
 const sizeLabel = r => { const cm = r * 4; return cm < 100 ? Math.round(cm) + ' cm' : (cm / 100).toFixed(1) + ' m'; };
 
 function startRun(startR = 12) {
+  M = MOUNTAINS[P.mtn];
   S = newState(startR);
   S.spawnY = 260 / S.scale;
-  mode = 'play'; runs++; store.set('snow.runs', runs);
-  ['menuOv', 'overOv', 'shopOv'].forEach(id => $(id).classList.remove('show'));
+  mode = 'play'; P.runs++; save();
+  ['menuOv', 'overOv', 'shopOv', 'missOv', 'wardOv', 'passOv'].forEach(id => $(id).classList.remove('show'));
   $('hud').hidden = false;
-  S.hint = runs <= 2 ? 6 : 0;
-  track('run_start', { startR });
+  S.hint = P.runs <= 2 ? 6 : 0;
+  $('hSummit').textContent = (P.summits[M.id] ? 'Summited · ' : 'Summit ') + fmt(M.summit) + ' m';
+  track('run_start', { mountain: M.id });
   tone(523, .1); setTimeout(() => tone(784, .14), 90);
 }
 
@@ -242,7 +526,6 @@ function makeObj(type, x, y, size) {
   const s = size || type.size;
   return { type: type.id, name: type.name, x, y, size: s, hw: s * type.fw, seed: Math.random() * 1000, vx: type.moves ? (Math.random() < .5 ? -1 : 1) * rand(25, 45) : 0, col: ['#ff6b4a', '#2a9d8f', '#e9c46a', '#5e60ce', '#e76f51'][Math.floor(Math.random() * 5)] };
 }
-const WALL_TYPES = ['tree', 'fence', 'fence', 'spire', 'block'];
 function spawnWall(y) {
   const z = zoneIdx(), r = S.r, viewW = W / S.scale;
   const type = TYPES.find(t => t.id === WALL_TYPES[z]);
@@ -253,7 +536,11 @@ function spawnWall(y) {
     if (Math.abs(x + hw - gapX) > gapW / 2 + hw) S.objs.push(makeObj(type, x + hw, y + rand(-.15, .15) * r, size));
     x += hw * 1.9;
   }
-  S.objs.push(makeObj(TYPES[0], gapX, y - r * 2)); // a pine cone marks the gap
+  S.objs.push(makeObj(TYPES[0], gapX, y - r * 2)); // a small marker in the gap
+}
+function addPatch(kind, y, rx, ry, xOff) {
+  const viewW = W / S.scale;
+  S.patches.push({ kind, x: S.camX + (xOff != null ? xOff : (Math.random() - .5) * viewW), y, rx, ry, seed: Math.random() * 99 });
 }
 function spawnRow(y) {
   if (S.t > 22 && S.t > (S.nextWall || 0)) { spawnWall(y); S.nextWall = S.t + rand(5, 7.5) - Math.min(3, (S.t - 22) * .02); return; }
@@ -262,7 +549,7 @@ function spawnRow(y) {
   const n = 1 + (Math.random() < .5 ? 1 : 0) + (Math.random() < Math.min(.45, S.t * .002) ? 1 : 0);
   for (let i = 0; i < n; i++) {
     const x = S.camX + (Math.random() - .5) * viewW * 1.25;
-    const dangerP = S.t < 4 ? 0 : S.comeback > 0 ? .2 : .3 + Math.min(.3, S.t * .0025);
+    const dangerP = S.t < 4 ? 0 : S.comeback > 0 ? .2 : .3 + Math.min(.3, S.t * .0025) + M.danger;
     if (Math.random() < dangerP) {
       const c = avail.filter(t => t.size > r * 1.1 && t.size < r * 2.2);
       if (c.length && Math.random() < .65) S.objs.push(makeObj(pickWeighted(c, t => t.w), x, y));
@@ -273,10 +560,17 @@ function spawnRow(y) {
       else S.objs.push(makeObj({ id: 'mound', name: 'snow mound', fw: .9 }, x, y, r * rand(.4, .8)));
     }
   }
-  const pr = Math.random();
-  if (pr < .1) S.patches.push({ kind: 'powder', x: S.camX + (Math.random() - .5) * viewW, y, rx: r * rand(3, 5), ry: r * rand(1.6, 2.6), seed: Math.random() * 99 });
-  else if (pr < .13 && z >= 1) S.patches.push({ kind: 'sun', x: S.camX + (Math.random() - .5) * viewW, y, rx: r * rand(2.5, 4), ry: r * rand(1.5, 2.2), seed: Math.random() * 99 });
-  else if (pr < .16 && z >= 2) S.patches.push({ kind: 'ice', x: S.camX + (Math.random() - .5) * viewW, y, rx: r * rand(3, 5), ry: r * rand(1.8, 2.6), seed: Math.random() * 99 });
+  const pr = Math.random(), ice = M.mech === 'ice';
+  if (pr < .1) addPatch('powder', y, r * rand(3, 5), r * rand(1.6, 2.6));
+  else if (pr < .13 && z >= 1) addPatch('sun', y, r * rand(2.5, 4), r * rand(1.5, 2.2));
+  else if (pr < (ice ? .26 : .16) && (z >= 2 || ice)) addPatch('ice', y, r * rand(3, 5.5), r * rand(1.8, 2.8));
+  // mountain mechanics
+  if (S.t > 6) {
+    const q = Math.random();
+    if (M.mech === 'crevasse' && q < .09) addPatch('crev', y, r * rand(1.3, 2.4), r * rand(.5, .8));
+    if (M.mech === 'lava' && q < .08) addPatch('lava', y, viewW * rand(.25, .45), r * rand(.5, .8), (Math.random() < .5 ? -1 : 1) * viewW * rand(.15, .45));
+    if (M.mech === 'sugar' && q < .1) addPatch('sugar', y, r * rand(2.5, 4), r * rand(1.4, 2.2));
+  }
   if (Math.random() < .07) { const fx = S.camX + (Math.random() - .5) * viewW * .8; for (let k = 0; k < 5; k++) S.flk.push({ x: fx + Math.sin(k * .9) * r * .8, y: y + k * r * 1.1 }); }
   if (S.t > 20 && Math.random() < .012 * (1 + .25 * lvl('aval'))) S.flk.push({ x: S.camX + (Math.random() - .5) * viewW * .7, y, orb: true });
 }
@@ -290,41 +584,57 @@ function update(dt) {
   if (S.zoneT > 0) S.zoneT -= dt;
   if (S.hint > 0) S.hint -= dt;
 
-  // zoom eases toward the size-based target
   const tScale = targetPx(S.r) / S.r;
   S.scale += (tScale - S.scale) * Math.min(1, dt * 2.5);
 
-  // speed: screen speed ramps up over the run; world speed follows zoom
-  const screenSpeed = (320 + 320 * (1 - Math.exp(-S.t / 55))) * (S.aval > 0 ? 1.3 : 1);
+  const screenSpeed = (320 + 320 * (1 - Math.exp(-S.t / 55))) * (S.aval > 0 ? 1.3 : 1) * (S.sugar > 0 ? 1.2 : 1);
   S.y += screenSpeed / S.scale * dt;
   S.dist += screenSpeed * dt / TUNE.distK * Math.pow(Math.max(S.r, 12) / 12, TUNE.distPow); // bigger balls cover more ground
 
   if (keys.ArrowLeft) S.tx -= 340 / S.scale * dt;
   if (keys.ArrowRight) S.tx += 340 / S.scale * dt;
+  // Arctic wind: 1 s warning, then ~2 s of sideways push
+  if (M.mech === 'wind' && S.t > 6) {
+    if (!S.gust && S.t > S.nextGust) S.gust = { dir: Math.random() < .5 ? -1 : 1, t: 0 };
+    if (S.gust) {
+      S.gust.t += dt;
+      if (S.gust.t > 1 && S.gust.t < 3.2) { S.tx += S.gust.dir * 260 / S.scale * dt; S.x += S.gust.dir * 90 / S.scale * dt; }
+      if (S.gust.t > 3.4) { S.gust = null; S.nextGust = S.t + rand(5, 8); }
+    }
+  }
   const grip = S.on === 'ice' ? 2.5 : 14;
   S.x += (S.tx - S.x) * Math.min(1, dt * grip);
   S.camX += (S.x - S.camX) * Math.min(1, dt * 5);
 
   // terrain under the ball
   S.on = null;
-  for (const p of S.patches) { const dx = (S.x - p.x) / p.rx, dy = (S.y - p.y) / p.ry; if (dx * dx + dy * dy < 1) S.on = p.kind; }
-  // fresh snow adds size (less as you get bigger); the warming day melts it (more as time passes)
+  for (const p of S.patches) {
+    const dx = (S.x - p.x) / p.rx, dy = (S.y - p.y) / p.ry;
+    if (dx * dx + dy * dy >= 1) continue;
+    if (p.kind === 'crev') { if (!p.hit && S.r < p.rx * .95) { p.hit = true; crash({ name: 'crevasse', hw: p.rx }, S.x - p.x); if (S.dead) return; } continue; }
+    S.on = p.kind;
+  }
   let g = 2.6 * UP.pack() / Math.sqrt(S.r / 12);
-  if (S.on === 'powder') g *= 4; else if (S.on === 'ice') g = 0;
+  if (S.on === 'powder') g *= 4; else if (S.on === 'ice') g = 0; else if (S.on === 'sugar') { g *= 5; S.sugar = 1.5; }
   const te = warmT();
-  let melt = S.r * (TUNE.m0 + TUNE.m1 * te + TUNE.m2 * te * te) * UP.cold();
+  let melt = S.r * (TUNE.m0 + TUNE.m1 * te + TUNE.m2 * te * te) * UP.cold() * M.melt;
   if (S.on === 'sun') melt += 3 + S.r * .08;
+  if (S.on === 'lava') melt += 8 + S.r * .3;
   S.r = clamp(S.r + (g - melt) * dt, 0, 2500);
   if (S.on === 'powder' && Math.random() < dt * 20) puff(S.x + rand(-1, 1) * S.r, S.y, '#ffffff', 1, S.r * .25);
   if (S.on === 'sun' && Math.random() < dt * 14) puff(S.x + rand(-1, 1) * S.r, S.y, '#9fd3f0', 1, S.r * .2);
+  if (S.on === 'lava' && Math.random() < dt * 30) puff(S.x + rand(-1, 1) * S.r, S.y, '#ffb703', 1, S.r * .3);
+  if (S.on === 'sugar' && Math.random() < dt * 20) puff(S.x + rand(-1, 1) * S.r, S.y, '#ff8fab', 1, S.r * .25);
+  const TR = ITEMS.trail[P.equip.trail];
+  if (TR && TR.fx && Math.random() < dt * (TR.heavy ? 30 : 12)) puff(S.x + rand(-.6, .6) * S.r, S.y - S.r * .3, TR.fx, 1, S.r * .18);
 
   if (S.inv > 0) S.inv -= dt;
   if (S.aval > 0) S.aval -= dt;
+  if (S.sugar > 0) S.sugar -= dt;
   if (S.comeback > 0) S.comeback -= dt;
   if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) S.combo = 0; }
   if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 30);
 
-  // spawning ahead, culling behind
   const ahead = S.y + (H * .75) / S.scale + 120 / S.scale;
   while (S.spawnY < ahead) { spawnRow(S.spawnY); S.spawnY += rand(115, 160) / S.scale; }
   const behind = S.y - (H * .3) / S.scale - 400 / S.scale;
@@ -332,7 +642,6 @@ function update(dt) {
   S.patches = S.patches.filter(p => p.y + p.ry > behind);
   S.flk = S.flk.filter(f => !f.got && f.y > behind);
 
-  // collisions
   for (const o of S.objs) {
     if (o.vx) { o.x += o.vx * dt; if (Math.random() < dt * .4) o.vx *= -1; }
     const dx = S.x - o.x, dy = S.y - o.y;
@@ -345,19 +654,29 @@ function update(dt) {
     const d = Math.hypot(S.x - f.x, S.y - f.y);
     if (d < S.r + (f.orb ? 18 : 10 * UP.magnet()) / S.scale) {
       f.got = true;
-      if (f.orb) { S.aval = UP.aval(); tone(392, .3, 'sawtooth', .04); setTimeout(() => tone(784, .4, 'triangle', .05), 120); pop('AVALANCHE!', '#2a6f97', 30); track('avalanche'); }
-      else { S.flakesRun++; flakes++; tone(1320 + Math.random() * 200, .06, 'sine', .03); }
+      if (f.orb) { S.aval = UP.aval(); mission('aval'); tone(392, .3, 'sawtooth', .04); setTimeout(() => tone(784, .4, 'triangle', .05), 120); pop('AVALANCHE!', '#2a6f97', 30); track('avalanche'); }
+      else { S.pick++; mission('flake'); tone(1320 + Math.random() * 200, .06, 'sine', .03); }
     }
   }
 
-  // trail of packed snow
+  // summit: unlock the next mountain and pay out, the run keeps going
+  if (!S.summited && S.dist >= M.summit) {
+    S.summited = true; S.zoneT = 0;
+    pop('SUMMIT!', '#f4a300', 40); tone(523, .15); setTimeout(() => tone(659, .15), 120); setTimeout(() => tone(784, .15), 240); setTimeout(() => tone(1047, .3), 360);
+    const first = !P.summits[M.id];
+    P.summits[M.id] = (P.summits[M.id] || 0) + 1;
+    S.summitReward = { first, unlock: first && P.mtn === P.unlocked - 1 && P.unlocked < MOUNTAINS.length };
+    if (S.summitReward.unlock) { P.unlocked++; pop(MOUNTAINS[P.unlocked - 1].name + ' unlocked', '#2a6f97', 22); }
+    save(); track('summit', { mountain: M.id, first });
+  }
+
   S.trail.push({ x: S.x, y: S.y, r: S.r });
   while (S.trail.length && S.trail[0].y < behind) S.trail.shift();
   if (S.trail.length > 400) S.trail.shift();
 
   S.peak = Math.max(S.peak, S.r);
-  S.score = Math.max(S.score, 0);
-  if (S.r < 5) gameOver(S.on === 'sun' ? 'Melted in the sun' : 'Melted away at ' + Math.round(tempC()) + '°C');
+  mission('size', Math.floor(S.r * 4 / 10) / 10);
+  if (S.r < 5) gameOver(S.on === 'lava' ? 'Melted in lava' : S.on === 'sun' ? 'Melted in the sun' : 'Melted away at ' + Math.round(tempC()) + '°C');
   updateHUD();
 }
 
@@ -367,12 +686,12 @@ function smash(o) {
   const gain = (o.size <= S.r ? Math.min(o.size * .13, S.r * .19) : S.r * .03) * UP.heavy() * soft;
   S.r = Math.min(2500, S.r + gain);
   S.combo = S.comboT > 0 ? Math.min(S.combo + 1, 10) : 1; S.comboT = 1.3;
-  const pts = Math.round(o.size * 2 * S.combo);
-  S.score += pts;
+  S.score += Math.round(o.size * 2 * S.combo);
+  mission('smash'); if (o.size >= 75) mission('smashBig'); if (o.type === 'tree') mission('smashTree'); mission('combo', S.combo);
   debris(o);
   S.shake = Math.max(S.shake, Math.min(10, 1 + o.size / S.r * 5));
   crunch(.05 + Math.min(.12, o.size / S.r * .1), .08 + Math.min(.2, o.size / S.r * .15), 600 + 600 * (1 - o.size / S.r));
-  if (S.combo >= 3 && S.combo % 1 === 0) pop('SMASH x' + S.combo, '#ff6b4a', 22 + S.combo);
+  if (S.combo >= 3) pop('SMASH x' + S.combo, '#ff6b4a', 22 + S.combo);
 }
 function crash(o, dx) {
   if (S.inv > 0) return;
@@ -383,35 +702,55 @@ function crash(o, dx) {
   S.shake = 14; crunch(.2, .3, 300); tone(110, .25, 'triangle', .06);
   if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
   pop('-' + sizeLabel(lost), '#e63946', 22);
-  if (S.r < 5) gameOver('Shattered on a ' + o.name);
+  if (S.r < 5) gameOver(o.name === 'crevasse' ? 'Fell into a crevasse' : 'Shattered on a ' + o.name);
 }
 
 /* ================= GAME OVER / REVIVE ================= */
+function settleRun() {
+  // pays only what this run has not paid yet (a revive can settle twice)
+  const m = meters();
+  const due = Math.round((S.pick + Math.floor(m / 4)) * M.reward * SH.flakes());
+  const delta = due - S.paid; S.paid = due; S.flakesRun = due;
+  P.flakes += delta;
+  const dm = m - S.distCounted; S.distCounted = m;
+  mission('runDist', m); mission('dist', dm);
+  addXP(dm / 5);
+  if (m > (P.best[M.id] || 0)) P.best[M.id] = m;
+  save();
+}
 async function gameOver(reason) {
   if (S.dead) return;
   S.dead = true; mode = 'over'; S.reason = reason;
-  const m = meters();
-  if (m > best) { best = m; store.set('snow.best', best); }
-  if (!S.bonusPaid) { S.bonus = Math.floor(m / 4); S.flakesRun += S.bonus; flakes += S.bonus; S.bonusPaid = true; }
-  store.set('snow.flakes', flakes);
-  track('run_end', { meters: m, score: S.score, peak: S.peak, reason });
+  if (!S.revived) mission('run');
+  settleRun();
+  track('run_end', { mountain: M.id, meters: meters(), score: S.score, peak: S.peak, reason });
   const run = S;
   await new Promise(r => setTimeout(r, 900));
   if (S !== run) return;
-  const games = store.get('snow.games', 0) + 1; store.set('snow.games', games);
-  if (!S.revived && games % 3 === 0) await Ads.interstitial('between_runs');
+  P.games++; save();
+  if (!S.revived && P.games % 3 === 0) await Ads.interstitial('between_runs');
   if (S !== run) return;
   showOver();
+  if (S.summitReward && !S.summitPaid) {
+    S.summitPaid = true;
+    const bonus = Math.round(200 * M.reward);
+    P.flakes += bonus; save();
+    queueReward({ label: 'Summit of ' + M.name, title: '+' + fmt(bonus) + ' flakes', text: S.summitReward.unlock ? MOUNTAINS[P.unlocked - 1].name + ' is unlocked, and your upgrade caps went up.' : 'You conquered ' + M.name + ' again.', ico: '#ffd166' });
+    if (S.summitReward.first) queueChest('Summit chest');
+    showOver();
+  }
 }
 function showOver() {
   $('oReason').textContent = S.reason;
-  $('oDist').textContent = meters().toLocaleString() + ' m';
-  $('oScore').textContent = S.score.toLocaleString();
+  $('oDist').textContent = fmt(meters()) + ' m';
+  $('oScore').textContent = fmt(S.score);
   $('oPeak').textContent = sizeLabel(S.peak);
-  $('oBest').textContent = best.toLocaleString() + ' m';
+  $('oBest').textContent = fmt(P.best[M.id] || 0) + ' m';
   $('reviveBtn').hidden = S.revived;
   $('doubleBtn').hidden = S.doubled || !S.flakesRun;
-  $('oFlakes').textContent = '+' + S.flakesRun + ' flakes this run · ' + flakes.toLocaleString() + ' total';
+  $('oFlakes').textContent = '+' + fmt(S.flakesRun) + ' flakes' + (M.reward > 1 ? ` (x${M.reward} mountain bonus)` : '') + ' · ' + fmt(P.flakes) + ' total';
+  const ready = missionsReady();
+  $('oMiss').textContent = ready ? `${ready} mission reward${ready > 1 ? 's' : ''} ready in the menu` : '';
   $('overOv').classList.add('show');
 }
 $('reviveBtn').onclick = async () => {
@@ -420,95 +759,224 @@ $('reviveBtn').onclick = async () => {
   S.revived = true; S.dead = false; mode = 'play';
   S.r = Math.max(18, S.peak * .5); S.inv = 2.5; S.comeback = 6;
   const near = 900 / S.scale; S.objs = S.objs.filter(o => o.y < S.y - 50 || o.y > S.y + near);
+  S.patches = S.patches.filter(p => p.y < S.y - 50 || p.y > S.y + near);
   pop('KEEP ROLLING', '#2a6f97', 28);
 };
 $('doubleBtn').onclick = async () => {
   $('overOv').classList.remove('show');
   await Ads.rewarded('double_flakes');
-  flakes += S.flakesRun; S.flakesRun *= 2; S.doubled = true; store.set('snow.flakes', flakes);
+  P.flakes += S.flakesRun; S.flakesRun *= 2; S.doubled = true; save();
   showOver();
 };
 $('againBtn').onclick = () => startRun();
 $('menuBtn').onclick = () => openMenu();
-$('playBtn').onclick = () => startRun();
-$('soundBtn').onclick = () => { muted = !muted; store.set('snow.muted', muted); $('soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; };
+$('playBtn').onclick = () => { if (P.mtn < P.unlocked) startRun(); };
+
+/* ================= MENU ================= */
+let returnTo = 'menu';
 function openMenu() {
   mode = 'menu'; $('hud').hidden = true;
-  ['overOv', 'shopOv'].forEach(id => $(id).classList.remove('show'));
-  $('mBest').textContent = best.toLocaleString() + ' m'; $('mFlakes').textContent = flakes.toLocaleString();
-  $('soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
+  ['overOv', 'shopOv', 'missOv', 'wardOv', 'passOv'].forEach(id => $(id).classList.remove('show'));
+  ensureDaily(); ensurePass(); checkStreak();
+  renderMenu();
   $('menuOv').classList.add('show');
+  if (!S || S.mtnId !== P.mtn) { M = MOUNTAINS[P.mtn]; S = newState(12); S.spawnY = 200 / S.scale; S.mtnId = P.mtn; }
+}
+function renderMenu() {
+  const m = MOUNTAINS[P.mtn], locked = P.mtn >= P.unlocked;
+  $('mIdx').textContent = `Mountain ${P.mtn + 1} of ${MOUNTAINS.length}`;
+  $('mName').textContent = locked ? m.name + ' (locked)' : m.name;
+  $('mBlurb').textContent = locked ? `Reach the summit of ${MOUNTAINS[P.mtn - 1].name} to unlock.` : m.blurb + (m.reward > 1 ? ` Flakes x${m.reward}.` : '');
+  $('mBest').textContent = fmt(P.best[m.id] || 0) + ' m';
+  $('mSummit').textContent = P.summits[m.id] ? 'Done' : fmt(m.summit) + ' m';
+  $('mFlakes').textContent = fmt(P.flakes);
+  $('mPrev').disabled = P.mtn === 0; $('mNext').disabled = P.mtn >= MOUNTAINS.length - 1;
+  $('playBtn').disabled = locked; $('playBtn').textContent = locked ? 'Locked' : 'Roll';
+  const mr = missionsReady(); $('missBadge').hidden = !mr; $('missBadge').textContent = mr;
+  const pc = passClaimable(); $('passBadge').hidden = !pc; $('passBadge').textContent = pc;
+  const ua = UPGRADES.some(u => lvl(u.id) < capOf(u) && P.flakes >= upCost(u, lvl(u.id))); $('upBadge').hidden = !ua; $('upBadge').textContent = '!';
+  $('streakChip').textContent = `Day ${Math.max(1, P.streak.count)} streak`;
+  $('shardChip').hidden = !P.shards; $('shardChip').textContent = `${P.shards} shards`;
+  $('soundBtn').textContent = P.muted ? 'Sound off' : 'Sound on';
+}
+$('mPrev').onclick = () => { if (P.mtn > 0) { P.mtn--; save(); openMenu(); } };
+$('mNext').onclick = () => { if (P.mtn < MOUNTAINS.length - 1) { P.mtn++; save(); openMenu(); } };
+$('soundBtn').onclick = () => { P.muted = !P.muted; save(); renderMenu(); };
+function closeTo() { ['shopOv', 'missOv', 'wardOv', 'passOv'].forEach(id => $(id).classList.remove('show')); if (returnTo === 'over') showOver(); else openMenu(); }
+function refreshOpenCard() {
+  if ($('missOv').classList.contains('show')) openMissions();
+  if ($('wardOv').classList.contains('show')) openWardrobe();
+  if ($('passOv').classList.contains('show')) openPass();
+  if ($('shopOv').classList.contains('show')) openShop();
+  if ($('menuOv').classList.contains('show')) renderMenu();
+  if ($('overOv').classList.contains('show')) showOver();
 }
 
-/* ================= SHOP ================= */
-let shopTab = 'up', shopFrom = 'menu';
-$('shopBtn').onclick = () => { shopFrom = 'menu'; openShop(); };
-$('upFromOver').onclick = () => { shopFrom = 'over'; $('overOv').classList.remove('show'); shopTab = 'up'; openShop(); };
-$('shopClose').onclick = () => { $('shopOv').classList.remove('show'); if (shopFrom === 'over') showOver(); else openMenu(); };
+/* ================= MISSIONS UI ================= */
+$('missBtn').onclick = () => { returnTo = 'menu'; $('menuOv').classList.remove('show'); openMissions(); };
+$('missClose').onclick = closeTo;
+function openMissions() {
+  ensureDaily();
+  const d = P.daily, list = $('missList'); list.innerHTML = '';
+  $('missNote').textContent = 'New missions every day. Finish all three for a chest.';
+  for (const m of d.list) {
+    const def = missionDef(m.id), done = m.prog >= m.target, pct = Math.min(100, m.prog / m.target * 100);
+    const row = document.createElement('div'); row.className = 'shopItem';
+    const shown = def.ev === 'size' ? m.prog.toFixed(1) : fmt(Math.min(m.prog, m.target));
+    row.innerHTML = `<div class="grow"><b>${def.text(m.target)}</b><span>${shown} / ${def.ev === 'size' ? m.target : fmt(m.target)} · ${MISSION_REWARD[d.tier]} flakes + 120 XP</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    const b = document.createElement('button'); b.className = 'btn ' + (m.claimed ? 'ghost' : 'primary');
+    b.textContent = m.claimed ? 'Done' : 'Claim'; b.disabled = m.claimed || !done;
+    b.onclick = () => { if (m.claimed || !done) return; m.claimed = true; P.flakes += MISSION_REWARD[d.tier]; addXP(120); save(); queueReward({ label: 'Mission complete', title: '+' + MISSION_REWARD[d.tier] + ' flakes', text: '+120 Snow Pass XP', ico: '#2a9d8f' }); openMissions(); };
+    row.append(b); list.append(row);
+  }
+  const all = d.list.every(m => m.claimed);
+  const row = document.createElement('div'); row.className = 'shopItem';
+  row.innerHTML = `<div class="ico" style="background:linear-gradient(135deg,#ffd166,#f4a300)"></div><div class="grow"><b>Daily chest</b><span>${d.bonus ? 'Opened. Come back tomorrow.' : all ? 'Ready to open!' : 'Claim all three missions'}</span></div>`;
+  const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = d.bonus ? 'Done' : 'Open'; b.disabled = d.bonus || !all;
+  b.onclick = () => { if (d.bonus || !all) return; d.bonus = true; save(); queueChest('Daily chest'); openMissions(); };
+  row.append(b); list.append(row);
+  $('missOv').classList.add('show');
+}
+
+/* ================= SHOP: UPGRADES + BIG MELT ================= */
+let shopTab = 'up';
+const MELT_MIN = 30;
+const meltShards = () => Math.floor(totalLevels() / 3) + 2 * (P.unlocked - 1);
+$('shopBtn').onclick = () => { returnTo = 'menu'; shopTab = 'up'; openShop(); };
+$('upFromOver').onclick = () => { returnTo = 'over'; $('overOv').classList.remove('show'); shopTab = 'up'; openShop(); };
+$('shopClose').onclick = closeTo;
 $('tabUp').onclick = () => { shopTab = 'up'; openShop(); };
-$('tabSkin').onclick = () => { shopTab = 'skin'; openShop(); };
+$('tabMelt').onclick = () => { shopTab = 'melt'; openShop(); };
 $('freeBtn').onclick = async () => {
-  const day = new Date().toDateString(), f = store.get('snow.free', { day, n: 0 });
-  if (f.day !== day) { f.day = day; f.n = 0; }
-  if (f.n >= 3) return;
+  const d = today(); if (P.freeFlakes.day !== d) P.freeFlakes = { day: d, n: 0 };
+  if (P.freeFlakes.n >= 3) return;
   $('shopOv').classList.remove('show');
   await Ads.rewarded('free_flakes');
-  f.n++; store.set('snow.free', f); flakes += 100; store.set('snow.flakes', flakes); openShop();
+  P.freeFlakes.n++; P.flakes += 100; save(); openShop();
 };
-function freeLeft() { const day = new Date().toDateString(), f = store.get('snow.free', { day, n: 0 }); return f.day === day ? 3 - f.n : 3; }
+const freeLeft = () => P.freeFlakes.day === today() ? 3 - P.freeFlakes.n : 3;
 function openShop() {
   $('menuOv').classList.remove('show');
-  $('sFlakes').textContent = flakes.toLocaleString() + ' flakes';
-  $('tabUp').classList.toggle('on', shopTab === 'up'); $('tabSkin').classList.toggle('on', shopTab === 'skin');
-  const fl = freeLeft(); $('freeBtn').disabled = fl <= 0;
-  $('freeBtn').innerHTML = fl > 0 ? `Get 100 flakes <small>(${fl} left today)</small><span class="tag">AD</span>` : 'Free flakes back tomorrow';
+  $('sFlakes').textContent = fmt(P.flakes) + ' flakes';
+  $('tabUp').classList.toggle('on', shopTab === 'up'); $('tabMelt').classList.toggle('on', shopTab === 'melt');
+  const fl = freeLeft(); $('freeBtn').disabled = fl <= 0; $('freeBtn').hidden = shopTab !== 'up';
+  $('freeBtn').innerHTML = fl > 0 ? `Get 100 flakes (${fl} left today)<span class="tag">AD</span>` : 'Free flakes back tomorrow';
   const list = $('shopList'); list.innerHTML = '';
   if (shopTab === 'up') {
+    if (P.unlocked > 1) { const n = document.createElement('p'); n.textContent = `Caps raised by ${MOUNTAINS[P.unlocked - 1].name}.`; list.append(n); }
     for (const u of UPGRADES) {
-      const l = lvl(u.id), maxed = l >= u.max, cost = upCost(u, l);
+      const l = lvl(u.id), cap = capOf(u), maxed = l >= cap, cost = upCost(u, l);
       const row = document.createElement('div'); row.className = 'shopItem';
-      row.innerHTML = `<div class="lvl" style="background:${u.col}">${l}</div><div class="grow"><b>${u.name}</b><span>${u.desc} · ${l ? u.fx(l) : 'not upgraded'}</span><div class="pips">${Array.from({ length: u.max }, (_, i) => `<div class="pip${i < l ? ' on' : ''}"></div>`).join('')}</div></div>`;
+      row.innerHTML = `<div class="lvl" style="background:${u.col}">${l}</div><div class="grow"><b>${u.name}</b><span>${u.desc} · ${l ? u.fx(l) : 'not upgraded'}</span><div class="pips">${Array.from({ length: cap }, (_, i) => `<div class="pip${i < l ? ' on' : ''}"></div>`).join('')}</div></div>`;
       const b = document.createElement('button'); b.className = 'btn ' + (maxed ? 'ghost' : 'primary');
-      b.textContent = maxed ? 'Max' : cost.toLocaleString(); b.disabled = maxed || flakes < cost;
-      b.onclick = () => { if (flakes < cost || maxed) return; flakes -= cost; ups[u.id] = l + 1; store.set('snow.ups', ups); store.set('snow.flakes', flakes); tone(660, .1); setTimeout(() => tone(990, .14), 80); track('upgrade', { id: u.id, level: l + 1 }); openShop(); };
+      b.textContent = maxed ? 'Max' : fmt(cost); b.disabled = maxed || P.flakes < cost;
+      b.onclick = () => { if (P.flakes < cost || maxed) return; P.flakes -= cost; P.ups[u.id] = l + 1; save(); tone(660, .1); setTimeout(() => tone(990, .14), 80); track('upgrade', { id: u.id, level: l + 1 }); openShop(); };
       row.append(b); list.append(row);
     }
   } else {
-    for (const [id, sk] of Object.entries(SKINS)) {
-      const has = owned.includes(id), on = skinId === id;
-      const row = document.createElement('div'); row.className = 'shopItem';
-      row.innerHTML = `<div class="swatch" style="background:radial-gradient(circle at 35% 35%,${sk.base} 55%,${sk.dot} 56%,${sk.dot} 62%,${sk.base} 63%)"></div><div class="grow"><b>${sk.name}</b><span>${has ? (on ? 'Rolling with it' : 'Owned') : sk.price + ' flakes'}</span></div>`;
-      const b = document.createElement('button'); b.className = 'btn ' + (has ? 'ghost' : 'primary');
-      b.textContent = on ? 'Using' : has ? 'Use' : 'Buy'; b.disabled = on || (!has && flakes < sk.price);
-      b.onclick = () => { if (!has) { flakes -= sk.price; store.set('snow.flakes', flakes); owned.push(id); store.set('snow.skins', owned); track('buy_skin', { id }); } skinId = id; store.set('snow.skin', id); openShop(); };
-      row.append(b); list.append(row);
-    }
-    const row = document.createElement('div'); row.className = 'shopItem';
-    row.innerHTML = `<div class="swatch" style="background:var(--gold)"></div><div class="grow"><b>Remove ads</b><span>${Ads.removed ? 'Purchased (test)' : '$3.99 · test purchase in this prototype'}</span></div>`;
-    const b = document.createElement('button'); b.className = 'btn ' + (Ads.removed ? 'ghost' : 'primary'); b.textContent = Ads.removed ? 'Undo test' : 'Buy';
-    b.onclick = () => { store.set('snow.noads', !Ads.removed); track('iap_remove_ads'); openShop(); };
-    row.append(b); list.append(row);
+    const tl = totalLevels(), can = tl >= MELT_MIN, sh = meltShards();
+    const next = P.melts + 1, gift = next === 1 ? 'the Crown hat' : next === 3 ? 'the Aurora trail' : next === 5 ? 'the Prism skin' : null;
+    list.innerHTML = `<p>Melt your snowball back down to start fresh. You lose all upgrades and flakes, but keep mountains, items and shards. Every shard gives +4% flakes and +2% growth forever.</p>
+      <div class="stats"><div><span class="label">Shards now</span><b>${P.shards}</b></div><div><span class="label">You would gain</span><b>${can ? '+' + sh : '0'}</b></div><div><span class="label">Melts</span><b>${P.melts}</b></div></div>
+      <p>${can ? (gift ? `This melt also unlocks ${gift}.` : 'Next special reward at melt 3 and melt 5.') : `Reach ${MELT_MIN} total upgrade levels to melt (you have ${tl}).`}</p>`;
+    const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = can ? `Big Melt for ${sh} shards` : 'Not ready yet'; b.disabled = !can;
+    b.onclick = () => {
+      if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Tap again to melt'; return; }
+      P.shards += sh; P.melts++; P.ups = {}; P.flakes = 0; save(); track('big_melt', { shards: sh, melts: P.melts });
+      queueReward({ label: 'Big Melt #' + P.melts, title: '+' + sh + ' shards', text: `Now +${4 * P.shards}% flakes and +${2 * P.shards}% growth forever.`, ico: '#9d4edd' });
+      if (P.melts === 1) grantItem('hat', 'crown', 'Big Melt');
+      if (P.melts === 3) grantItem('trail', 'aurora', 'Big Melt');
+      if (P.melts === 5) grantItem('skin', 'prism', 'Big Melt');
+      openShop();
+    };
+    list.append(b);
   }
   $('shopOv').classList.add('show');
+}
+
+/* ================= WARDROBE ================= */
+let wardTab = 'skin';
+$('wardBtn').onclick = () => { returnTo = 'menu'; $('menuOv').classList.remove('show'); openWardrobe(); };
+$('wardClose').onclick = closeTo;
+$('wtSkin').onclick = () => { wardTab = 'skin'; openWardrobe(); };
+$('wtHat').onclick = () => { wardTab = 'hat'; openWardrobe(); };
+$('wtTrail').onclick = () => { wardTab = 'trail'; openWardrobe(); };
+$('chestBuy').onclick = () => { if (P.flakes < 350) return; P.flakes -= 350; save(); queueChest('Chest'); openWardrobe(); };
+$('chestFree').onclick = async () => { if (P.freeChest === today()) return; $('wardOv').classList.remove('show'); await Ads.rewarded('free_chest'); P.freeChest = today(); save(); $('wardOv').classList.add('show'); queueChest('Free chest'); openWardrobe(); };
+function openWardrobe() {
+  const [have, all] = collected(); $('wCount').textContent = `${have} of ${all} collected`;
+  ['skin', 'hat', 'trail'].forEach(k => $('wt' + k[0].toUpperCase() + k.slice(1)).classList.toggle('on', wardTab === k));
+  const list = $('wList'); list.innerHTML = '';
+  for (const [id, it] of Object.entries(ITEMS[wardTab])) {
+    const has = P.owned[wardTab].includes(id), on = P.equip[wardTab] === id;
+    const b = document.createElement('button'); b.className = 'item' + (on ? ' on' : '') + (has ? '' : ' locked');
+    const how = has ? (on ? 'Equipped' : 'Tap to equip') : it.src === 'pass' ? 'Snow Pass' : it.src === 'melt' ? 'Big Melt' : 'Chests';
+    b.innerHTML = `<div class="ico" style="background:${has ? itemIco(wardTab, it) : '#dbe6f1'}"></div><b>${has ? it.n : '???'}</b><span class="rar" style="background:${RARITY[it.r].col}">${RARITY[it.r].name}</span><span style="font-size:11px;color:var(--muted);font-weight:800">${how}</span>`;
+    b.onclick = () => { if (!has) return; P.equip[wardTab] = id; save(); tone(880, .06); openWardrobe(); };
+    list.append(b);
+  }
+  $('chestBuy').disabled = P.flakes < 350;
+  $('chestFree').disabled = P.freeChest === today();
+  $('chestFree').innerHTML = P.freeChest === today() ? 'Free chest tomorrow' : 'Free chest<span class="tag">AD</span>';
+  $('wardOv').classList.add('show');
+}
+
+/* ================= SNOW PASS UI ================= */
+$('passBtn').onclick = () => { returnTo = 'menu'; $('menuOv').classList.remove('show'); openPass(); };
+$('passClose').onclick = closeTo;
+$('pBuy').onclick = () => { if (P.pass.premium) return; P.pass.premium = true; save(); track('iap_pass'); queueReward({ label: 'Snow Pass', title: 'Premium unlocked', text: 'Test purchase. Exclusive skins, a hat and a trail are now on your track.', ico: '#ffd166' }); openPass(); };
+$('pClaimAll').onclick = () => { const t = passTier(); for (let i = 1; i <= t; i++) { claimPass('free', i); if (P.pass.premium) claimPass('prem', i); } openPass(); };
+$('noAdsBtn').onclick = () => { P.noads = !P.noads; save(); track('iap_remove_ads'); openPass(); };
+function openPass() {
+  ensurePass();
+  const t = passTier(), into = P.pass.xp - t * PASS_XP;
+  const mon = new Date().toLocaleString('en', { month: 'long' });
+  $('pSeason').textContent = `Snow Pass · ${mon} season`;
+  $('pTier').textContent = `Tier ${t} of ${PASS_TIERS}`;
+  $('pXp').textContent = t >= PASS_TIERS ? 'Season complete' : `${fmt(into)} / ${PASS_XP} XP to tier ${t + 1}`;
+  $('pBar').style.width = (t >= PASS_TIERS ? 100 : into / PASS_XP * 100) + '%';
+  $('pBuy').textContent = P.pass.premium ? 'Premium active' : 'Premium $4.99'; $('pBuy').disabled = P.pass.premium;
+  $('pClaimAll').disabled = !passClaimable();
+  $('noAdsTxt').textContent = P.noads ? 'Purchased (test)' : '$3.99 · test purchase in this prototype';
+  $('noAdsBtn').textContent = P.noads ? 'Undo test' : 'Buy';
+  const list = $('pList'); list.innerHTML = '';
+  for (let i = 1; i <= PASS_TIERS; i++) {
+    const row = document.createElement('div'); row.className = 'passRow';
+    const tn = document.createElement('div'); tn.className = 'tn' + (i <= t ? ' done' : ''); tn.textContent = i; row.append(tn);
+    for (const tr of ['free', 'prem']) {
+      const r = passReward(tr, i), got = (tr === 'free' ? P.pass.free : P.pass.prem).includes(i);
+      const c = document.createElement('div'); c.className = 'cell' + (tr === 'prem' ? ' prem' : '');
+      c.innerHTML = `<span>${rewardText(r)}</span>`;
+      const b = document.createElement('button');
+      const ok = i <= t && !got && (tr === 'free' || P.pass.premium);
+      b.textContent = got ? 'Claimed' : i > t ? 'Locked' : tr === 'prem' && !P.pass.premium ? 'Premium' : 'Claim';
+      b.disabled = !ok; b.onclick = () => { claimPass(tr, i); openPass(); };
+      c.append(b); row.append(c);
+    }
+    list.append(row);
+  }
+  $('passOv').classList.add('show');
 }
 
 /* ================= HUD ================= */
 let lastHud = 0;
 function updateHUD() {
   const t = now(); if (t - lastHud < 80) return; lastHud = t;
-  $('hDist').textContent = meters().toLocaleString() + ' m';
-  $('hScore').textContent = S.score.toLocaleString() + ' pts';
+  $('hDist').textContent = fmt(meters()) + ' m';
+  $('hBarFill').style.width = Math.min(100, S.dist / M.summit * 100) + '%';
+  $('hScore').textContent = fmt(S.score) + ' pts';
   $('hSize').textContent = sizeLabel(S.r);
-  const tc = tempC();
-  $('hFlakes').textContent = flakes.toLocaleString() + ' flakes';
-  const te = $('hTemp'); te.textContent = (tc >= 0 ? '+' : '') + tc.toFixed(1) + '°C'; te.style.color = tc > -4 ? '#e63946' : tc > -8 ? '#f4a261' : '#2a6f97';
+  $('hFlakes').textContent = S.pick + ' flakes';
+  const tc = tempC(), te = $('hTemp'); te.textContent = (tc >= 0 ? '+' : '') + tc.toFixed(1) + '°C'; te.style.color = tc > -4 ? '#e63946' : tc > -8 ? '#f4a261' : '#2a6f97';
 }
 
 /* ================= EFFECTS ================= */
 const OBJ_COLORS = { cone: ['#7a4e2d'], flag: ['#e63946', '#1d3557'], bush: ['#2d6a4f', '#ffffff'], skier: ['#ff6b4a', '#1d3557'], snowman: ['#ffffff', '#ff8c42'], fence: ['#8b5a2b'], tree: ['#2d6a4f', '#1b4332', '#6b4226'], car: ['#e63946', '#a8dadc'], cabin: ['#8b5a2b', '#ffffff', '#ffd166'], tower: ['#8d99ae', '#2b2d42'], lodge: ['#9c6644', '#ffffff', '#ffd166'], church: ['#e9ecef', '#c1121f'], spire: ['#a8dadc', '#e0fbfc'], block: ['#adb5bd', '#ffd166', '#495057'], rock: ['#6c757d', '#adb5bd'], mound: ['#ffffff'] };
 function debris(o) {
   if (reducedMotion) return;
-  const cols = OBJ_COLORS[o.type] || ['#999'];
+  let cols = OBJ_COLORS[o.type] || ['#999'];
+  if (o.type === 'tree') cols = [M.pal.tree[0], M.pal.tree[1], M.pal.trunk];
+  if (o.type === 'rock') cols = [M.pal.rock, M.pal.rock2];
   const n = Math.min(18, 6 + Math.round(o.size / S.r * 10));
   for (let i = 0; i < n; i++) S.parts.push({ x: o.x, y: o.y, z: o.size * .8, vx: rand(-1, 1) * o.size * 2.5, vy: rand(-.4, 1) * o.size * 2, vz: rand(.5, 1.6) * o.size * 3, s: o.size * rand(.12, .3), c: cols[i % cols.length], life: 0, max: rand(.6, 1), rot: Math.random() * 6 });
   for (let i = 0; i < 4; i++) puff(o.x, o.y, '#ffffff', 1, o.size * .5);
@@ -517,17 +985,18 @@ function puff(x, y, c, n, s) {
   if (reducedMotion) return;
   for (let i = 0; i < n; i++) S.parts.push({ x, y, z: 0, vx: rand(-1, 1) * s * 3, vy: rand(-1, 1) * s * 2, vz: rand(.3, 1) * s * 3, s: s * rand(.4, .9), c, life: 0, max: rand(.4, .7), puff: true });
 }
-function pop(text, color, size) { S.pops.push({ text, color, size, t: 0 }); }
+function pop(text, color, size) { if (S) S.pops.push({ text, color, size, t: 0 }); }
 
 /* ================= RENDER ================= */
 function ws(wx, wy) { return [W / 2 + (wx - S.camX) * S.scale, H * .3 + (wy - S.y) * S.scale]; }
 function ellipse(x, y, rx, ry, fill) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, 6.283); ctx.fillStyle = fill; ctx.fill(); }
 function hash(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 
 function drawObj(o, t) {
   const [sx, sy] = ws(o.x, o.y), s = o.size * S.scale;
   if (sy < -s * 4 || sy > H + s * 2 || sx < -s * 3 - 50 || sx > W + s * 3 + 50) return;
-  const danger = o.size > S.r && S.aval <= 0;
+  const danger = o.size > S.r && S.aval <= 0, pal = M.pal, candy = M.id === 'candy';
   ellipse(sx + s * .15, sy, o.hw * S.scale * 1.05, s * .28, 'rgba(60,90,130,.16)');
   if (danger) {
     const pul = .55 + .45 * Math.sin(t / 160);
@@ -536,17 +1005,37 @@ function drawObj(o, t) {
   }
   const h = hash(o.seed);
   ctx.save(); ctx.translate(sx, sy);
+  if (candy && (o.type === 'tree' || o.type === 'rock' || o.type === 'bush' || o.type === 'cone')) {
+    const cc = ['#ff5d8f', '#c77dff', '#4cc9f0', '#80ed99', '#ffd166'][Math.floor(h * 5)];
+    if (o.type === 'tree') { // lollipop
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-s * .06, -s * 1.6, s * .12, s * 1.6);
+      ellipse(0, -s * 2, s * .6, s * .6, cc); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.5, s * .1);
+      ctx.beginPath(); for (let a = 0; a < 12; a += .3) { const rr = s * .05 * a; ctx.lineTo(Math.cos(a) * rr, -s * 2 + Math.sin(a) * rr); } ctx.stroke();
+    } else if (o.type === 'rock') { // gumdrop
+      ctx.fillStyle = cc; ctx.beginPath(); ctx.moveTo(-s * .9, 0); ctx.quadraticCurveTo(-s * .9, -s * 1.3, 0, -s * 1.3); ctx.quadraticCurveTo(s * .9, -s * 1.3, s * .9, 0); ctx.fill();
+      for (let i = 0; i < 9; i++) ellipse((hash(o.seed + i) - .5) * s * 1.3, -hash(o.seed + i + 20) * s * 1.1, s * .05, s * .05, 'rgba(255,255,255,.8)');
+    } else if (o.type === 'bush') { ellipse(0, -s * .45, s * .9, s * .55, cc); ellipse(-s * .2, -s * .75, s * .5, s * .22, '#ffffff'); }
+    else { ellipse(0, -s * .3, s * .4, s * .3, cc); ctx.fillStyle = cc; ctx.beginPath(); ctx.moveTo(-s * .4, -s * .3); ctx.lineTo(-s * .75, -s * .55); ctx.lineTo(-s * .75, -s * .05); ctx.fill(); ctx.beginPath(); ctx.moveTo(s * .4, -s * .3); ctx.lineTo(s * .75, -s * .55); ctx.lineTo(s * .75, -s * .05); ctx.fill(); }
+    ctx.restore(); return;
+  }
   switch (o.type) {
     case 'cone': ellipse(0, -s * .3, s * .35, s * .5, '#7a4e2d'); ellipse(0, -s * .45, s * .22, s * .16, '#a47148'); break;
-    case 'mound': ellipse(0, -s * .2, s * .9, s * .45, '#ffffff'); ellipse(-s * .2, -s * .3, s * .4, s * .2, '#f7fbff'); break;
+    case 'mound': ellipse(0, -s * .2, s * .9, s * .45, pal.cap); ellipse(-s * .2, -s * .3, s * .4, s * .2, '#f7fbff'); break;
     case 'flag':
       ctx.fillStyle = '#495057'; ctx.fillRect(-s * .05, -s * 2, s * .1, s * 2);
-      ctx.fillStyle = h > .5 ? '#e63946' : '#1d70b8'; ctx.beginPath(); ctx.moveTo(s * .05, -s * 2); ctx.lineTo(s * .9, -s * 1.7); ctx.lineTo(s * .05, -s * 1.4); ctx.fill(); break;
-    case 'bush': ellipse(0, -s * .45, s * .9, s * .55, '#2d6a4f'); ellipse(-s * .2, -s * .75, s * .55, s * .25, '#ffffff'); break;
+      ctx.fillStyle = M.id === 'himalaya' ? ['#e63946', '#ffd166', '#2a9d8f', '#3a86c8', '#ffffff'][Math.floor(h * 5)] : h > .5 ? '#e63946' : '#1d70b8';
+      ctx.beginPath(); ctx.moveTo(s * .05, -s * 2); ctx.lineTo(s * .9, -s * 1.7); ctx.lineTo(s * .05, -s * 1.4); ctx.fill(); break;
+    case 'bush': ellipse(0, -s * .45, s * .9, s * .55, pal.tree[0]); ellipse(-s * .2, -s * .75, s * .55, s * .25, pal.cap); break;
     case 'skier': {
+      if (M.id === 'arctic') { // penguin
+        ellipse(0, -s * .75, s * .45, s * .75, '#1d1d1f'); ellipse(0, -s * .65, s * .3, s * .55, '#ffffff');
+        ellipse(-s * .12, -s * 1.2, s * .05, s * .05, '#1d1d1f'); ellipse(s * .12, -s * 1.2, s * .05, s * .05, '#1d1d1f');
+        ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.moveTo(-s * .1, -s * 1.08); ctx.lineTo(s * .1, -s * 1.08); ctx.lineTo(0, -s * .95); ctx.fill();
+        ellipse(-s * .2, -s * .02, s * .14, s * .06, '#ff9f1c'); ellipse(s * .2, -s * .02, s * .14, s * .06, '#ff9f1c'); break;
+      }
       const lean = Math.sign(o.vx) * .3;
       ctx.fillStyle = '#1d3557'; ctx.save(); ctx.rotate(lean); ctx.fillRect(-s * .5, -s * .08, s * 1.2, s * .1); ctx.restore();
-      ctx.fillStyle = o.col; ctx.beginPath(); ctx.roundRect(-s * .28, -s * 1.3, s * .56, s * .8, s * .2); ctx.fill();
+      ctx.fillStyle = o.col; rrect(-s * .28, -s * 1.3, s * .56, s * .8, s * .2); ctx.fill();
       ctx.fillStyle = '#1d3557'; ctx.fillRect(-s * .22, -s * .55, s * .16, s * .5); ctx.fillRect(s * .06, -s * .55, s * .16, s * .5);
       ellipse(0, -s * 1.5, s * .24, s * .24, '#f4c7a1'); ellipse(0, -s * 1.62, s * .26, s * .14, o.col); break;
     }
@@ -559,25 +1048,25 @@ function drawObj(o, t) {
       ctx.fillStyle = '#8b5a2b';
       for (let i = -2; i <= 2; i++) ctx.fillRect(i * s * .42 - s * .06, -s * .9, s * .12, s * .9);
       ctx.fillRect(-s * .95, -s * .75, s * 1.9, s * .12); ctx.fillRect(-s * .95, -s * .42, s * 1.9, s * .12);
-      ctx.fillStyle = '#fff'; ctx.fillRect(-s * .95, -s * .8, s * 1.9, s * .06); break;
+      ctx.fillStyle = pal.cap; ctx.fillRect(-s * .95, -s * .8, s * 1.9, s * .06); break;
     case 'tree':
-      ctx.fillStyle = '#6b4226'; ctx.fillRect(-s * .1, -s * .5, s * .2, s * .5);
+      ctx.fillStyle = pal.trunk; ctx.fillRect(-s * .1, -s * .5, s * .2, s * .5);
       for (let i = 0; i < 3; i++) {
         const w = s * (.8 - i * .2), yb = -s * (.4 + i * .65);
-        ctx.fillStyle = i % 2 ? '#1b4332' : '#2d6a4f';
+        ctx.fillStyle = i % 2 ? pal.tree[1] : pal.tree[0];
         ctx.beginPath(); ctx.moveTo(-w, yb); ctx.lineTo(0, yb - s * 1.0); ctx.lineTo(w, yb); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-w * .35, yb - s * .65); ctx.lineTo(0, yb - s * 1.0); ctx.lineTo(w * .35, yb - s * .65); ctx.fill();
+        ctx.fillStyle = pal.cap; ctx.beginPath(); ctx.moveTo(-w * .35, yb - s * .65); ctx.lineTo(0, yb - s * 1.0); ctx.lineTo(w * .35, yb - s * .65); ctx.fill();
       } break;
     case 'car':
-      ctx.fillStyle = o.col; ctx.beginPath(); ctx.roundRect(-s, -s * .75, s * 2, s * .6, s * .2); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(-s * .6, -s * 1.15, s * 1.2, s * .5, s * .2); ctx.fill();
+      ctx.fillStyle = o.col; rrect(-s, -s * .75, s * 2, s * .6, s * .2); ctx.fill();
+      rrect(-s * .6, -s * 1.15, s * 1.2, s * .5, s * .2); ctx.fill();
       ctx.fillStyle = '#a8dadc'; ctx.fillRect(-s * .5, -s * 1.05, s * .45, s * .3); ctx.fillRect(s * .05, -s * 1.05, s * .45, s * .3);
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-s * .6, -s * 1.22, s * 1.2, s * .14, s * .07); ctx.fill();
+      ctx.fillStyle = pal.cap; rrect(-s * .6, -s * 1.22, s * 1.2, s * .14, s * .07); ctx.fill();
       ellipse(-s * .6, -s * .15, s * .2, s * .2, '#222'); ellipse(s * .6, -s * .15, s * .2, s * .2, '#222'); break;
     case 'cabin': case 'lodge': {
       const wide = o.type === 'lodge' ? 1.1 : .95, ht = o.type === 'lodge' ? 1.1 : .9;
       ctx.fillStyle = o.type === 'lodge' ? '#9c6644' : '#8b5a2b'; ctx.fillRect(-s * wide, -s * ht, s * wide * 2, s * ht);
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-s * wide * 1.15, -s * ht); ctx.lineTo(0, -s * (ht + .7)); ctx.lineTo(s * wide * 1.15, -s * ht); ctx.fill();
+      ctx.fillStyle = pal.cap; ctx.beginPath(); ctx.moveTo(-s * wide * 1.15, -s * ht); ctx.lineTo(0, -s * (ht + .7)); ctx.lineTo(s * wide * 1.15, -s * ht); ctx.fill();
       ctx.fillStyle = '#ffd166';
       const nw = o.type === 'lodge' ? 4 : 2;
       for (let i = 0; i < nw; i++) ctx.fillRect(-s * wide + s * wide * 2 * (i + .5) / nw - s * .11, -s * ht * .7, s * .22, s * .22);
@@ -593,34 +1082,68 @@ function drawObj(o, t) {
       ctx.fillStyle = '#c1121f'; ctx.beginPath(); ctx.moveTo(-s * .32, -s * 2.1); ctx.lineTo(0, -s * 2.9); ctx.lineTo(s * .32, -s * 2.1); ctx.fill();
       ctx.beginPath(); ctx.moveTo(-s * .8, -s * 1.1); ctx.lineTo(0, -s * 1.6); ctx.lineTo(s * .8, -s * 1.1); ctx.fill();
       ctx.fillStyle = '#ffd166'; ctx.fillRect(-s * .08, -s * 1.8, s * .16, s * .25); break;
-    case 'spire':
-      for (let i = -1; i <= 1; i++) { ctx.fillStyle = i === 0 ? '#bfe3f2' : '#a8dadc'; ctx.beginPath(); ctx.moveTo(i * s * .4 - s * .3, 0); ctx.lineTo(i * s * .4, -s * (i === 0 ? 2.6 : 1.7)); ctx.lineTo(i * s * .4 + s * .3, 0); ctx.fill(); }
-      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(-s * .05, -s * .2); ctx.lineTo(0, -s * 2.5); ctx.lineTo(s * .12, -s * .2); ctx.fill(); break;
+    case 'spire': {
+      const ic = M.id === 'volcano' ? ['#5a5555', '#3d3a3a'] : ['#bfe3f2', '#a8dadc'];
+      for (let i = -1; i <= 1; i++) { ctx.fillStyle = i === 0 ? ic[0] : ic[1]; ctx.beginPath(); ctx.moveTo(i * s * .4 - s * .3, 0); ctx.lineTo(i * s * .4, -s * (i === 0 ? 2.6 : 1.7)); ctx.lineTo(i * s * .4 + s * .3, 0); ctx.fill(); }
+      ctx.fillStyle = M.id === 'volcano' ? 'rgba(255,120,40,.8)' : 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(-s * .05, -s * .2); ctx.lineTo(0, -s * 2.5); ctx.lineTo(s * .12, -s * .2); ctx.fill(); break;
+    }
     case 'block':
       ctx.fillStyle = '#adb5bd'; ctx.fillRect(-s * .9, -s * 2.6, s * 1.8, s * 2.6);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(-s * .95, -s * 2.7, s * 1.9, s * .14);
+      ctx.fillStyle = pal.cap; ctx.fillRect(-s * .95, -s * 2.7, s * 1.9, s * .14);
       for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { ctx.fillStyle = hash(o.seed + r * 7 + c) > .45 ? '#ffd166' : '#495057'; ctx.fillRect(-s * .75 + c * s * .42, -s * 2.4 + r * s * .38, s * .22, s * .2); } break;
     default: { // boulder
-      ctx.fillStyle = '#6c757d'; ctx.beginPath();
+      ctx.fillStyle = pal.rock; ctx.beginPath();
       for (let i = 0; i < 8; i++) { const a = Math.PI + i * Math.PI / 7, rr = s * (.85 + hash(o.seed + i) * .3); const px = Math.cos(a) * rr, py = Math.sin(a) * rr * .9; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#868e96'; ctx.beginPath(); ctx.ellipse(-s * .2, -s * .45, s * .35, s * .22, -.3, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-s * .05, -s * .8, s * .45, s * .16, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = pal.rock2; ctx.beginPath(); ctx.ellipse(-s * .2, -s * .45, s * .35, s * .22, -.3, 0, 6.283); ctx.fill();
+      if (M.id === 'volcano') { ctx.strokeStyle = '#ff7b00'; ctx.lineWidth = Math.max(1.5, s * .05); ctx.beginPath(); ctx.moveTo(-s * .5, -s * .2); ctx.lineTo(-s * .1, -s * .5); ctx.lineTo(s * .3, -s * .3); ctx.stroke(); }
+      ctx.fillStyle = pal.cap; ctx.beginPath(); ctx.ellipse(-s * .05, -s * .8, s * .45, s * .16, 0, 0, 6.283); ctx.fill();
     }
   }
   ctx.restore();
 }
 
+function drawHat(id, x, top, R) {
+  if (!id || id === 'none') return;
+  ctx.save(); ctx.translate(x, top);
+  switch (id) {
+    case 'beanie':
+      ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.ellipse(0, R * .18, R * .62, R * .52, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#ffffff'; rrect(-R * .66, R * .06, R * 1.32, R * .17, R * .08); ctx.fill(); ellipse(0, -R * .36, R * .15, R * .15, '#ffffff'); break;
+    case 'party':
+      ctx.fillStyle = '#ffca3a'; ctx.beginPath(); ctx.moveTo(-R * .38, R * .12); ctx.lineTo(0, -R * .85); ctx.lineTo(R * .38, R * .12); ctx.fill();
+      ctx.strokeStyle = '#ff595e'; ctx.lineWidth = Math.max(2, R * .08); ctx.beginPath(); ctx.moveTo(-R * .25, -R * .2); ctx.lineTo(R * .18, -R * .05); ctx.moveTo(-R * .12, -R * .55); ctx.lineTo(R * .08, -R * .45); ctx.stroke();
+      ellipse(0, -R * .88, R * .12, R * .12, '#ff595e'); break;
+    case 'tophat':
+      ellipse(0, R * .12, R * .7, R * .16, '#222222'); ctx.fillStyle = '#222222'; ctx.fillRect(-R * .42, -R * .7, R * .84, R * .82);
+      ctx.fillStyle = '#e63946'; ctx.fillRect(-R * .42, -R * .05, R * .84, R * .14); break;
+    case 'headphones':
+      ctx.strokeStyle = '#3a86c8'; ctx.lineWidth = Math.max(3, R * .14); ctx.beginPath(); ctx.arc(0, R, R * 1.02, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      ellipse(-R * .98, R * .95, R * .18, R * .3, '#1d3557'); ellipse(R * .98, R * .95, R * .18, R * .3, '#1d3557'); break;
+    case 'viking':
+      ctx.fillStyle = '#ffffff';
+      for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sgn * R * .45, R * .05); ctx.quadraticCurveTo(sgn * R * 1.0, -R * .1, sgn * R * .95, -R * .7); ctx.quadraticCurveTo(sgn * R * .75, -R * .2, sgn * R * .3, -R * .1); ctx.fill(); }
+      ctx.fillStyle = '#adb5bd'; ctx.beginPath(); ctx.ellipse(0, R * .2, R * .58, R * .5, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#8d6e63'; ctx.fillRect(-R * .6, R * .1, R * 1.2, R * .12); break;
+    case 'antlers':
+      ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = Math.max(2.5, R * .1); ctx.lineCap = 'round';
+      for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sgn * R * .3, R * .15); ctx.lineTo(sgn * R * .55, -R * .55); ctx.moveTo(sgn * R * .45, -R * .25); ctx.lineTo(sgn * R * .8, -R * .35); ctx.moveTo(sgn * R * .52, -R * .45); ctx.lineTo(sgn * R * .35, -R * .75); ctx.stroke(); } break;
+    case 'crown':
+      ctx.fillStyle = '#f4a300'; ctx.beginPath(); ctx.moveTo(-R * .5, R * .15); ctx.lineTo(-R * .55, -R * .35); ctx.lineTo(-R * .25, -R * .1); ctx.lineTo(0, -R * .5); ctx.lineTo(R * .25, -R * .1); ctx.lineTo(R * .55, -R * .35); ctx.lineTo(R * .5, R * .15); ctx.fill();
+      ellipse(0, -R * .05, R * .08, R * .08, '#e63946'); ellipse(-R * .3, R * .02, R * .06, R * .06, '#3a86c8'); ellipse(R * .3, R * .02, R * .06, R * .06, '#2a9d8f'); break;
+  }
+  ctx.restore();
+}
+
 function drawBall(t) {
-  const [sx, sy] = ws(S.x, S.y), R = S.r * S.scale, sk = SKINS[skinId] || SKINS.classic;
+  const [sx, sy] = ws(S.x, S.y), R = S.r * S.scale, sk = ITEMS.skin[P.equip.skin] || ITEMS.skin.classic;
   if (S.inv > 0 && Math.floor(t / 90) % 2 === 0) return;
   ellipse(sx + R * .25, sy, R * 1.0, R * .32, 'rgba(60,90,130,.22)');
   const cy = sy - R * .9;
-  if (S.aval > 0) { const g = ctx.createRadialGradient(sx, cy, R * .8, sx, cy, R * 1.6); g.addColorStop(0, 'rgba(120,200,255,.6)'); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, cy, R * 1.6, 0, 6.283); ctx.fill(); }
+  if (S.aval > 0 || S.sugar > 0) { const col = S.aval > 0 ? '120,200,255' : '255,143,171'; const g = ctx.createRadialGradient(sx, cy, R * .8, sx, cy, R * 1.6); g.addColorStop(0, `rgba(${col},.6)`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, cy, R * 1.6, 0, 6.283); ctx.fill(); }
   const gr = ctx.createRadialGradient(sx - R * .35, cy - R * .4, R * .1, sx, cy, R);
   gr.addColorStop(0, '#ffffff'); gr.addColorStop(.55, sk.base); gr.addColorStop(1, sk.shade);
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, cy, R, 0, 6.283); ctx.fill();
-  // rolling speckles: points on a sphere rotated by distance travelled
   const th = S.y / Math.max(S.r, 1);
   ctx.save(); ctx.beginPath(); ctx.arc(sx, cy, R, 0, 6.283); ctx.clip();
   for (let i = 0; i < 22; i++) {
@@ -628,58 +1151,73 @@ function drawBall(t) {
     const x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = Math.cos(la) * Math.cos(lo);
     const y2 = y * Math.cos(th) - z * Math.sin(th), z2 = y * Math.sin(th) + z * Math.cos(th);
     if (z2 < 0) continue;
-    const big = skinId === 'leopard' ? 1.8 : skinId === 'candy' ? 1.4 : 1;
-    ctx.fillStyle = sk.dot; ctx.globalAlpha = .35 + .6 * z2;
+    const big = sk.big || 1;
+    ctx.fillStyle = sk.dots ? sk.dots[i % sk.dots.length] : sk.dot; ctx.globalAlpha = .35 + .6 * z2;
     ctx.beginPath(); ctx.ellipse(sx + x * R * .92, cy - y2 * R * .92, R * .09 * big * (.5 + .5 * z2), R * .09 * big * z2 + .5, 0, 0, 6.283); ctx.fill();
   }
   ctx.globalAlpha = 1; ctx.restore();
+  drawHat(P.equip.hat, sx, cy - R, R);
+}
+
+function drawPatch(p, t) {
+  const [sx, sy] = ws(p.x, p.y), rx = p.rx * S.scale, ry = p.ry * S.scale;
+  if (sy + ry < 0 || sy - ry > H) return;
+  switch (p.kind) {
+    case 'powder': ellipse(sx, sy, rx + 3, ry + 3, 'rgba(150,200,240,.45)'); ellipse(sx, sy, rx, ry, '#ffffff'); for (let k = 0; k < 6; k++) { const a = hash(p.seed + k) * 6.28, d = hash(p.seed + k + 9) * .7; ellipse(sx + Math.cos(a) * rx * d, sy + Math.sin(a) * ry * d, 3, 3, (Math.floor(t / 200 + k) % 3) ? '#d8ecff' : '#ffffff'); } break;
+    case 'ice': ellipse(sx, sy, rx, ry, 'rgba(160,215,240,.75)'); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx - rx * .5, sy - ry * .2); ctx.lineTo(sx + rx * .2, sy - ry * .5); ctx.stroke(); break;
+    case 'sun': ellipse(sx, sy, rx, ry, 'rgba(255,200,90,.35)'); ellipse(sx, sy, rx * .7, ry * .7, 'rgba(120,185,230,.45)'); break;
+    case 'crev': {
+      const safe = S.r >= p.rx * .95;
+      ellipse(sx, sy, rx + 3, ry + 3, '#ffffff'); ellipse(sx, sy, rx, ry, '#1b263b'); ellipse(sx, sy + ry * .2, rx * .8, ry * .6, '#0d1321');
+      if (!safe) { ctx.lineWidth = 3; ctx.strokeStyle = `rgba(230,57,70,${.5 + .4 * Math.sin(t / 160)})`; ctx.beginPath(); ctx.ellipse(sx, sy, rx + 6, ry + 6, 0, 0, 6.283); ctx.stroke(); }
+      break;
+    }
+    case 'lava': {
+      const g = ctx.createLinearGradient(sx - rx, sy, sx + rx, sy); g.addColorStop(0, '#ff4800'); g.addColorStop(.5, '#ffb703'); g.addColorStop(1, '#ff4800');
+      ellipse(sx, sy, rx + 5, ry + 5, 'rgba(255,90,0,.25)'); ellipse(sx, sy, rx, ry, g);
+      for (let k = 0; k < 5; k++) ellipse(sx + (hash(p.seed + k) - .5) * rx * 1.6, sy + (hash(p.seed + k + 7) - .5) * ry, rx * .05, ry * .25, 'rgba(90,20,0,.5)');
+      break;
+    }
+    case 'sugar': ellipse(sx, sy, rx + 3, ry + 3, 'rgba(255,143,171,.4)'); ellipse(sx, sy, rx, ry, '#ffe0ec'); for (let k = 0; k < 8; k++) { const a = hash(p.seed + k) * 6.28, d = hash(p.seed + k + 9) * .75; ellipse(sx + Math.cos(a) * rx * d, sy + Math.sin(a) * ry * d, 3, 3, ['#ff5d8f', '#4cc9f0', '#ffd166', '#80ed99'][k % 4]); } break;
+  }
 }
 
 function render(t) {
-  const z = ZONES[S ? S.zone : 0];
-  ctx.fillStyle = z.bg; ctx.fillRect(0, 0, W, H);
+  const m = S ? M : MOUNTAINS[0];
+  ctx.fillStyle = m.bgs[S ? S.zone : 0]; ctx.fillRect(0, 0, W, H);
   if (!S) return;
   ctx.save();
   if (S.shake > 0 && !reducedMotion) ctx.translate(rand(-1, 1) * S.shake, rand(-1, 1) * S.shake);
-
-  // snow sparkle + wind ridges, scrolling with the world
   const off = S.y * S.scale;
   for (let i = 0; i < 70; i++) {
     const x = hash(i) * W, y = ((hash(i + 99) * H * 1.4 - off * .999) % (H * 1.4) + H * 1.4) % (H * 1.4) - H * .2;
     ctx.fillStyle = i % 3 ? 'rgba(170,200,230,.35)' : 'rgba(255,255,255,.95)';
-    if (i % 7 === 0) { ctx.fillRect(x - 14, y, 28, 1.5); } else ctx.fillRect(x, y, 2, 2);
+    if (i % 7 === 0) ctx.fillRect(x - 14, y, 28, 1.5); else ctx.fillRect(x, y, 2, 2);
   }
-  // patches
-  for (const p of S.patches) {
-    const [sx, sy] = ws(p.x, p.y), rx = p.rx * S.scale, ry = p.ry * S.scale;
-    if (sy + ry < 0 || sy - ry > H) continue;
-    if (p.kind === 'powder') { ellipse(sx, sy, rx + 3, ry + 3, 'rgba(150,200,240,.45)'); ellipse(sx, sy, rx, ry, '#ffffff'); for (let k = 0; k < 6; k++) { const a = hash(p.seed + k) * 6.28, d = hash(p.seed + k + 9) * .7; ellipse(sx + Math.cos(a) * rx * d, sy + Math.sin(a) * ry * d, 3, 3, (Math.floor(t / 200 + k) % 3) ? '#d8ecff' : '#ffffff'); } }
-    else if (p.kind === 'ice') { ellipse(sx, sy, rx, ry, 'rgba(160,215,240,.75)'); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx - rx * .5, sy - ry * .2); ctx.lineTo(sx + rx * .2, sy - ry * .5); ctx.stroke(); }
-    else { ellipse(sx, sy, rx, ry, 'rgba(255,200,90,.35)'); ellipse(sx, sy, rx * .7, ry * .7, 'rgba(120,185,230,.45)'); }
-  }
-  // packed-snow trail
+  for (const p of S.patches) drawPatch(p, t);
+  // trail
+  const TR = ITEMS.trail[P.equip.trail] || ITEMS.trail.plain;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const [col, wf] of [['#d9e5f1', 1.3], ['#e4edf6', .8]]) {
-    ctx.strokeStyle = col;
+  for (const [pass, wf] of [[0, 1.3], [1, .8]]) {
     for (let i = 1; i < S.trail.length; i++) {
       const a = S.trail[i - 1], b = S.trail[i];
       const [ax, ay] = ws(a.x, a.y), [bx, by] = ws(b.x, b.y);
+      if (TR.rainbow) ctx.strokeStyle = `hsl(${(i * 6 + t / 8) % 360},85%,${pass ? 88 : 80}%)`;
+      else if (TR.aurora) ctx.strokeStyle = `hsl(${150 + 70 * Math.sin(i / 12 + t / 700)},80%,${pass ? 88 : 78}%)`;
+      else ctx.strokeStyle = TR.cols[pass];
       ctx.lineWidth = b.r * S.scale * wf; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
     }
   }
-  // flakes + orbs
   for (const f of S.flk) {
     const [sx, sy] = ws(f.x, f.y); if (sy < -30 || sy > H + 30) continue;
     if (f.orb) { const pul = 1 + .15 * Math.sin(t / 120); ellipse(sx, sy - 18, 16 * pul, 16 * pul, 'rgba(120,200,255,.5)'); ellipse(sx, sy - 18, 9, 9, '#2a6f97'); }
     else { ctx.save(); ctx.translate(sx, sy - 10); ctx.rotate(t / 600); ctx.strokeStyle = '#3a86c8'; ctx.lineWidth = 2.2; ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7); ctx.lineTo(-Math.cos(a) * 7, -Math.sin(a) * 7); } ctx.stroke(); ctx.restore(); }
   }
-  // depth-sorted objects + ball
   const sorted = S.objs.slice().sort((a, b) => a.y - b.y);
   let ballDrawn = false;
-  for (const o of sorted) { if (!ballDrawn && o.y > S.y) { if (!S.dead) drawBall(t); ballDrawn = true; } drawObj(o, t); }
-  if (!ballDrawn && !S.dead) drawBall(t);
-
-  // particles
+  const showBall = mode === 'play' || mode === 'over';
+  for (const o of sorted) { if (!ballDrawn && o.y > S.y) { if (!S.dead && showBall) drawBall(t); ballDrawn = true; } drawObj(o, t); }
+  if (!ballDrawn && !S.dead && showBall) drawBall(t);
   for (let i = S.parts.length - 1; i >= 0; i--) {
     const p = S.parts[i];
     if (p.life > p.max) { S.parts.splice(i, 1); continue; }
@@ -689,16 +1227,23 @@ function render(t) {
     else { ctx.fillStyle = p.c; ctx.save(); ctx.translate(sx, sy - p.z * S.scale); ctx.rotate(p.rot + k * 6); const q = p.s * S.scale; ctx.fillRect(-q / 2, -q / 2, q, q); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
+  // wind streaks
+  if (S.gust && S.gust.t > 1 && S.gust.t < 3.2) {
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 14; i++) { const yy = hash(i + 5) * H, xx = ((hash(i + 40) * W + S.gust.dir * t * .9) % W + W) % W; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx - S.gust.dir * 60, yy); ctx.stroke(); }
+  }
   ctx.restore();
 
-  // text: zone banner, combo pops, hint
+  if (mode !== 'play' && mode !== 'over') return;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const disp = getComputedStyle(document.body).getPropertyValue('--display');
+  const label = (txt, size, y, fill) => { ctx.font = `400 ${size}px ${disp}`; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.strokeText(txt, W / 2, y); ctx.fillStyle = fill; ctx.fillText(txt, W / 2, y); };
   if (S.zoneT > 0 && S.zone > 0) {
-    const a = Math.min(1, S.zoneT, (2.4 - S.zoneT) * 4);
-    ctx.globalAlpha = a; ctx.font = `400 15px ${disp}`; ctx.fillStyle = '#5c7391'; ctx.fillText('NOW ENTERING', W / 2, H * .52);
-    ctx.font = `400 40px ${disp}`; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.strokeText(ZONES[S.zone].name, W / 2, H * .52 + 34); ctx.fillStyle = '#1d3557'; ctx.fillText(ZONES[S.zone].name, W / 2, H * .52 + 34); ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.min(1, S.zoneT, (2.4 - S.zoneT) * 4);
+    ctx.font = `400 15px ${disp}`; ctx.fillStyle = '#5c7391'; ctx.fillText('NOW ENTERING', W / 2, H * .52);
+    label(M.zones[S.zone], 40, H * .52 + 34, '#1d3557'); ctx.globalAlpha = 1;
   }
+  if (S.gust && S.gust.t < 1.2) { ctx.globalAlpha = .6 + .4 * Math.sin(t / 80); label(S.gust.dir > 0 ? 'WIND  >>>' : '<<<  WIND', 34, H * .62, '#2a6f97'); ctx.globalAlpha = 1; }
   const [bx, by] = ws(S.x, S.y);
   for (let i = S.pops.length - 1; i >= 0; i--) {
     const p = S.pops[i]; if (p.t > 1.1) { S.pops.splice(i, 1); continue; }
@@ -707,10 +1252,8 @@ function render(t) {
     ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText(p.text, bx, yy); ctx.fillStyle = p.color; ctx.fillText(p.text, bx, yy); ctx.globalAlpha = 1;
   }
   if (S.hint > 0 && mode === 'play') {
-    ctx.globalAlpha = Math.min(1, S.hint); ctx.font = `400 20px ${disp}`;
-    ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
-    const lines = ['Drag left and right to steer', 'Red ring = bigger than you'];
-    lines.forEach((l, i) => { ctx.strokeText(l, W / 2, H * .82 + i * 28); ctx.fillStyle = '#1d3557'; ctx.fillText(l, W / 2, H * .82 + i * 28); });
+    ctx.globalAlpha = Math.min(1, S.hint);
+    ['Drag left and right to steer', 'Red ring = bigger than you'].forEach((l, i) => label(l, 20, H * .82 + i * 28, '#1d3557'));
     ctx.globalAlpha = 1;
   }
 }
@@ -726,7 +1269,7 @@ function frame(t) {
   const dt = Math.min(.033, (t - last) / 1000); last = t;
   if (S) {
     if (mode === 'play') update(dt);
-    else if (mode === 'menu') { S.y += 60 / S.scale * dt; const ahead = S.y + H / S.scale; while (S.spawnY < ahead) { spawnRow(S.spawnY); S.spawnY += rand(115, 160) / S.scale; } S.objs = S.objs.filter(o => o.y > S.y - H / S.scale); }
+    else if (mode === 'menu') { S.y += 60 / S.scale * dt; S.t += dt * .2; const ahead = S.y + H / S.scale; while (S.spawnY < ahead) { spawnRow(S.spawnY); S.spawnY += rand(115, 160) / S.scale; } S.objs = S.objs.filter(o => o.y > S.y - H / S.scale); S.patches = S.patches.filter(p => p.y > S.y - H / S.scale); }
     stepParticles(dt);
   }
   render(t);
@@ -742,10 +1285,8 @@ cv.addEventListener('pointercancel', () => { drag = null; });
 addEventListener('keydown', e => { keys[e.key] = true; });
 addEventListener('keyup', e => { keys[e.key] = false; });
 
-window.snowball = { TUNE, get S() { return S; }, startRun, update, smash, TYPES, UPGRADES, setUps(o) { ups = o; }, gameOver };
+window.snowball = { TUNE, MOUNTAINS, ITEMS, get S() { return S; }, get P() { return P; }, setP(p) { P = p; }, freshProfile, startRun, update, smash, TYPES, UPGRADES, setUps(o) { P.ups = o; }, gameOver, openMenu, queueChest, mission, claimPass, openPass, openWardrobe, openMissions, openShop };
 
-// idle scene behind the menu
-S = newState(12); S.spawnY = 200 / S.scale;
 openMenu();
 requestAnimationFrame(frame);
 </script>
