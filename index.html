@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<title>Snowball</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Layout: full-screen slope canvas, HUD floating on top, cards for menu / game over / shop. */
+:root{
+  --snow:#eef4fa; --ink:#1d3557; --muted:#5c7391; --ice:#bfe3f2; --accent:#ff6b4a; --gold:#ffc94a; --card:#ffffff; --line:#d6e3ef;
+  --display:'Lilita One','Nunito',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--snow);color:var(--ink);font-family:var(--body);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+#hud .big{font:400 34px/1 var(--display);letter-spacing:.5px;text-shadow:0 2px 0 #fff;font-variant-numeric:tabular-nums}
+#hud .small{font-weight:800;font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+#hud .right{text-align:right}
+#hud[hidden]{display:none!important}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5;background:rgba(29,53,87,.28)}
+.overlay.show{display:flex}
+.card{background:var(--card);border-radius:26px;padding:24px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(29,53,87,.25);max-height:100%;overflow:auto}
+.title{font:400 56px/1 var(--display);color:var(--ink);margin:2px 0 4px;letter-spacing:1px}
+.card h2{font:400 34px/1.1 var(--display);margin:4px 0}
+.label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.card p{color:var(--muted);margin:6px 0 4px;font-size:15px;line-height:1.4}
+.stats{display:flex;justify-content:center;gap:22px;margin:12px 0 4px}
+.stats b{display:block;font:400 24px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:400 20px var(--display);letter-spacing:.5px;cursor:pointer;margin-top:10px}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:0 4px 0 #d94a2b}
+.btn.ad{background:#2a6f97;color:#fff;box-shadow:0 4px 0 #1d4f6d}
+.btn.ghost{background:#eef4fa;color:var(--ink)}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.5}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tag{font:800 10px var(--body);letter-spacing:.08em;background:rgba(255,255,255,.25);border-radius:6px;padding:2px 6px;margin-left:8px;vertical-align:3px}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+#adCount{font:400 52px var(--display);color:var(--accent);margin:6px 0}
+.shopItem{display:flex;align-items:center;gap:12px;background:#f4f8fc;border-radius:16px;padding:12px;margin-top:8px;text-align:left}
+.shopItem .grow{flex:1;min-width:0}
+.shopItem b{font:400 18px var(--display)}
+.shopItem span{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.shopItem .btn{width:auto;margin:0;padding:9px 16px;font-size:16px}
+.swatch{width:40px;height:40px;border-radius:50%;flex:none;box-shadow:inset -5px -6px 0 rgba(0,0,0,.12)}
+.flakes{font:400 18px var(--display);color:#2a6f97}
+.tabs{display:flex;gap:6px;background:#eef4fa;border-radius:14px;padding:4px;margin-top:10px}
+.tab{flex:1;border:0;border-radius:11px;padding:9px;font:400 16px var(--display);background:transparent;color:var(--muted);cursor:pointer}
+.tab.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(29,53,87,.12)}
+.pips{display:flex;gap:3px;margin-top:6px}
+.pip{flex:1;height:6px;border-radius:3px;background:#dbe6f1}
+.pip.on{background:#2a6f97}
+.lvl{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font:400 18px var(--display);color:#fff}
+#oFlakes{font-weight:800;color:#2a6f97}
+</style>
+
+<canvas id="cv"></canvas>
+<div id="hud" hidden>
+  <div><div class="big" id="hDist">0 m</div><div class="small" id="hScore">0 pts</div><div class="small" id="hTemp">-12.0°C</div></div>
+  <div class="right"><div class="big" id="hSize">48 cm</div><div class="small" id="hFlakes">0 flakes</div></div>
+</div>
+
+<div class="overlay show" id="menuOv"><div class="card">
+  <div class="label">Downhill</div>
+  <div class="title">Snowball</div>
+  <p>Drag to steer. Roll over small things to grow.<br>Red ring means it is bigger than you.<br>The day is warming up. Keep growing or melt.</p>
+  <div class="stats"><div><span class="label">Best</span><b id="mBest">0 m</b></div><div><span class="label">Flakes</span><b id="mFlakes">0</b></div></div>
+  <button class="btn primary" id="playBtn">Roll</button>
+  <button class="btn ghost" id="shopBtn">Upgrades and shop</button>
+  <button class="btn ghost" id="soundBtn">Sound on</button>
+</div></div>
+
+<div class="overlay" id="overOv"><div class="card">
+  <div class="label" id="oReason">Shattered</div>
+  <h2 id="oDist">0 m</h2>
+  <div class="stats"><div><span class="label">Score</span><b id="oScore">0</b></div><div><span class="label">Peak size</span><b id="oPeak">0</b></div><div><span class="label">Best</span><b id="oBest">0</b></div></div>
+  <p id="oFlakes"></p>
+  <button class="btn ad" id="reviveBtn">Keep rolling<span class="tag">AD</span></button>
+  <button class="btn ad" id="doubleBtn">Double flakes<span class="tag">AD</span></button>
+  <button class="btn primary" id="againBtn">Roll again</button>
+  <div class="row"><button class="btn ghost" id="upFromOver">Upgrades</button><button class="btn ghost" id="menuBtn">Menu</button></div>
+</div></div>
+
+<div class="overlay" id="adOv"><div class="card">
+  <div class="label" id="adKind">Rewarded ad</div>
+  <h2>Ad plays here</h2>
+  <p>Prototype placeholder. The real build shows an AdMob ad in this spot.</p>
+  <div id="adCount">3</div>
+  <button class="btn primary" id="adClose" disabled>Collect reward</button>
+</div></div>
+
+<div class="overlay" id="shopOv"><div class="card">
+  <div class="label">Shop</div>
+  <h2 class="flakes" id="sFlakes">0 flakes</h2>
+  <div class="tabs"><button class="tab on" id="tabUp">Upgrades</button><button class="tab" id="tabSkin">Skins</button></div>
+  <div id="shopList"></div>
+  <button class="btn ad" id="freeBtn">Get 100 flakes<span class="tag">AD</span></button>
+  <button class="btn ghost" id="shopClose">Back</button>
+</div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const now = () => performance.now();
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= WORLD CONTENT ================= */
+// size = how big the ball must be to smash it. fw = footprint half-width as a share of size.
+const TYPES = [
+  { id: 'cone', name: 'pine cone', size: 6, zone: 0, fw: .8, w: 3 },
+  { id: 'flag', name: 'flag', size: 8, zone: 0, fw: .5, w: 3 },
+  { id: 'bush', name: 'bush', size: 13, zone: 0, fw: .9, w: 3 },
+  { id: 'skier', name: 'skier', size: 18, zone: 2, fw: .6, w: 2, moves: true },
+  { id: 'snowman', name: 'snowman', size: 22, zone: 1, fw: .7, w: 2 },
+  { id: 'fence', name: 'fence', size: 28, zone: 1, fw: 1.8, w: 1.5 },
+  { id: 'tree', name: 'pine tree', size: 36, zone: 0, fw: .55, w: 3 },
+  { id: 'car', name: 'car', size: 44, zone: 1, fw: 1.1, w: 1.5 },
+  { id: 'cabin', name: 'cabin', size: 75, zone: 1, fw: 1, w: 2 },
+  { id: 'tower', name: 'ski lift tower', size: 95, zone: 2, fw: .35, w: 1.5 },
+  { id: 'lodge', name: 'ski lodge', size: 150, zone: 2, fw: 1.1, w: 1.5 },
+  { id: 'church', name: 'chapel', size: 220, zone: 4, fw: .8, w: 1.5 },
+  { id: 'spire', name: 'ice spire', size: 260, zone: 3, fw: .7, w: 2 },
+  { id: 'block', name: 'apartment block', size: 380, zone: 4, fw: 1, w: 1.5 },
+];
+const ZONES = [
+  { name: 'Pine Slope', m: 0, bg: '#eef4fa' },
+  { name: 'Mountain Village', m: 400, bg: '#f2f1f7' },
+  { name: 'Ski Resort', m: 1000, bg: '#e9f2fb' },
+  { name: 'Glacier', m: 1800, bg: '#e1f0f6' },
+  { name: 'Snowy City', m: 2800, bg: '#edeef3' },
+];
+const SKINS = {
+  classic: { name: 'Classic', price: 0, base: '#ffffff', dot: '#c7d9ea', shade: '#cfdff0' },
+  leopard: { name: 'Snow Leopard', price: 120, base: '#fff7e6', dot: '#8a6a3a', shade: '#ead9b8' },
+  candy:   { name: 'Candy Cane', price: 250, base: '#ffffff', dot: '#ff4d6d', shade: '#f3d3db' },
+  gold:    { name: 'Golden', price: 600, base: '#ffe08a', dot: '#c9930c', shade: '#e8b94a' },
+};
+
+/* ================= PERMANENT UPGRADES (bought with flakes; you always start small) ================= */
+const UPGRADES = [
+  { id: 'pack',   name: 'Packed Snow',    desc: 'Grow faster on fresh snow',          col: '#3a86c8', max: 10, base: 40, fx: l => '+' + (12 * l) + '% growth' },
+  { id: 'cold',   name: 'Cold Core',      desc: 'Melt slower as the day warms',       col: '#5e60ce', max: 10, base: 60, fx: l => '-' + (6 * l) + '% melt' },
+  { id: 'hard',   name: 'Ice Shell',      desc: 'Lose less size when you crash',      col: '#2a9d8f', max: 8,  base: 80, fx: l => 'lose ' + (40 - 2.5 * l) + '% per crash' },
+  { id: 'heavy',  name: 'Heavy Roll',     desc: 'Smashing things grows you more',     col: '#e76f51', max: 10, base: 70, fx: l => '+' + (10 * l) + '% smash growth' },
+  { id: 'magnet', name: 'Flake Magnet',   desc: 'Pull in flakes from farther away',   col: '#e9c46a', max: 6,  base: 30, fx: l => (1 + .6 * l).toFixed(1) + 'x reach' },
+  { id: 'aval',   name: 'Long Avalanche', desc: 'Avalanche lasts longer, shows up more', col: '#1d3557', max: 6, base: 90, fx: l => (5 + l) + 's avalanche' },
+];
+let ups = store.get('snow.ups', {});
+const lvl = id => ups[id] || 0;
+const upCost = (u, l) => Math.round(u.base * Math.pow(1.55, l));
+const UP = {
+  pack: () => 1 + .12 * lvl('pack'),
+  cold: () => 1 - .06 * lvl('cold'),
+  hard: () => .4 - .025 * lvl('hard'),
+  heavy: () => 1 + .1 * lvl('heavy'),
+  magnet: () => 1 + .6 * lvl('magnet'),
+  aval: () => 5 + lvl('aval'),
+};
+
+/* ================= MONETIZATION + ANALYTICS HOOKS (mock) =================
+   Swap the bodies for AdMob / RevenueCat / Firebase in the native build.
+   Gameplay difficulty never reads anything in this block. */
+const Ads = {
+  get removed() { return store.get('snow.noads', false); },
+  rewarded(placement) { track('ad_rewarded', { placement }); return mockAd('Rewarded ad', placement, 3); },
+  interstitial(placement) { if (this.removed) return Promise.resolve(true); track('ad_interstitial', { placement }); return mockAd('Ad break', placement, 2); },
+};
+function mockAd(kind, placement, secs) {
+  return new Promise(res => {
+    $('adKind').textContent = kind + ' · ' + placement;
+    const btn = $('adClose'); btn.disabled = true; btn.textContent = kind === 'Ad break' ? 'Continue' : 'Collect reward';
+    let n = secs; $('adCount').textContent = n; $('adOv').classList.add('show');
+    const iv = setInterval(() => { n--; $('adCount').textContent = Math.max(0, n); if (n <= 0) { clearInterval(iv); btn.disabled = false; } }, 1000);
+    btn.onclick = () => { $('adOv').classList.remove('show'); res(true); };
+  });
+}
+function track(event, data) { console.debug('[track]', event, data || {}); }
+
+/* ================= PERSISTENCE ================= */
+let best = store.get('snow.best', 0);
+let flakes = store.get('snow.flakes', 0);
+let owned = store.get('snow.skins', ['classic']);
+let skinId = store.get('snow.skin', 'classic');
+let muted = store.get('snow.muted', false);
+let runs = store.get('snow.runs', 0);
+
+/* ================= AUDIO ================= */
+let AC, noiseBuf;
+function ac() { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); noiseBuf = AC.createBuffer(1, AC.sampleRate * .4, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return AC; }
+function tone(f, d = .1, type = 'sine', v = .05) {
+  if (muted) return;
+  try { const a = ac(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d); } catch (e) {}
+}
+function crunch(v = .12, d = .12, freq = 900) {
+  if (muted) return;
+  try { const a = ac(), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d); s.connect(f).connect(g).connect(a.destination); s.start(); s.stop(a.currentTime + d); } catch (e) {}
+}
+
+/* ================= STATE ================= */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() { dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+addEventListener('resize', resize); resize();
+
+let S = null, mode = 'menu';
+const targetPx = r => 18 + 42 * (1 - Math.exp(-(r - 12) / 160)); // on-screen ball radius for a given size
+function newState(startR) {
+  return { x: 0, y: 0, tx: 0, r: startR, peak: startR, scale: targetPx(startR) / startR, camX: 0, t: 0,
+    dist: 0, objs: [], patches: [], flk: [], parts: [], pops: [], trail: [], spawnY: 0, score: 0, flakesRun: 0,
+    inv: 0, aval: 0, combo: 0, comboT: 0, comeback: 0, zone: 0, zoneT: 0, shake: 0, on: null, revived: false, doubled: false, dead: false };
+}
+const meters = () => Math.floor(S.dist);
+const tempC = () => -12 + S.t * .06;
+const zoneIdx = () => { let z = 0; ZONES.forEach((zz, i) => { if (meters() >= zz.m) z = i; }); return z; };
+const sizeLabel = r => { const cm = r * 4; return cm < 100 ? Math.round(cm) + ' cm' : (cm / 100).toFixed(1) + ' m'; };
+
+function startRun(startR = 12) {
+  S = newState(startR);
+  S.spawnY = 260 / S.scale;
+  mode = 'play'; runs++; store.set('snow.runs', runs);
+  ['menuOv', 'overOv', 'shopOv'].forEach(id => $(id).classList.remove('show'));
+  $('hud').hidden = false;
+  S.hint = runs <= 2 ? 6 : 0;
+  track('run_start', { startR });
+  tone(523, .1); setTimeout(() => tone(784, .14), 90);
+}
+
+/* ================= SPAWNING (adapts to the ball's size and recent crashes only) ================= */
+function pickWeighted(list, wf) { let t = 0; const ws = list.map(o => { const w = wf(o); t += w; return w; }); let r = Math.random() * t; for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i]; } return list[list.length - 1]; }
+function makeObj(type, x, y, size) {
+  const s = size || type.size;
+  return { type: type.id, name: type.name, x, y, size: s, hw: s * type.fw, seed: Math.random() * 1000, vx: type.moves ? (Math.random() < .5 ? -1 : 1) * rand(25, 45) : 0, col: ['#ff6b4a', '#2a9d8f', '#e9c46a', '#5e60ce', '#e76f51'][Math.floor(Math.random() * 5)] };
+}
+const WALL_TYPES = ['tree', 'fence', 'fence', 'spire', 'block'];
+function spawnWall(y) {
+  const z = zoneIdx(), r = S.r, viewW = W / S.scale;
+  const type = TYPES.find(t => t.id === WALL_TYPES[z]);
+  const gapW = r * rand(3.1, 3.8), gapX = S.camX + (Math.random() - .5) * viewW * .6;
+  let x = S.camX - viewW * .9;
+  while (x < S.camX + viewW * .9) {
+    const size = r * rand(1.25, 1.5), hw = size * type.fw;
+    if (Math.abs(x + hw - gapX) > gapW / 2 + hw) S.objs.push(makeObj(type, x + hw, y + rand(-.15, .15) * r, size));
+    x += hw * 1.9;
+  }
+  S.objs.push(makeObj(TYPES[0], gapX, y - r * 2)); // a pine cone marks the gap
+}
+function spawnRow(y) {
+  if (S.t > 22 && S.t > (S.nextWall || 0)) { spawnWall(y); S.nextWall = S.t + rand(5, 7.5) - Math.min(3, (S.t - 22) * .02); return; }
+  const z = zoneIdx(), r = S.r, viewW = W / S.scale;
+  const avail = TYPES.filter(t => t.zone <= z);
+  const n = 1 + (Math.random() < .5 ? 1 : 0) + (Math.random() < Math.min(.45, S.t * .002) ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const x = S.camX + (Math.random() - .5) * viewW * 1.25;
+    const dangerP = S.t < 4 ? 0 : S.comeback > 0 ? .2 : .3 + Math.min(.3, S.t * .0025);
+    if (Math.random() < dangerP) {
+      const c = avail.filter(t => t.size > r * 1.1 && t.size < r * 2.2);
+      if (c.length && Math.random() < .65) S.objs.push(makeObj(pickWeighted(c, t => t.w), x, y));
+      else S.objs.push(makeObj({ id: 'rock', name: 'boulder', fw: .9 }, x, y, r * rand(1.15, 2.1)));
+    } else {
+      const c = avail.filter(t => t.size <= r * .9);
+      if (c.length) S.objs.push(makeObj(pickWeighted(c, t => t.w * Math.pow(t.size, 1.2)), x, y));
+      else S.objs.push(makeObj({ id: 'mound', name: 'snow mound', fw: .9 }, x, y, r * rand(.4, .8)));
+    }
+  }
+  const pr = Math.random();
+  if (pr < .1) S.patches.push({ kind: 'powder', x: S.camX + (Math.random() - .5) * viewW, y, rx: r * rand(3, 5), ry: r * rand(1.6, 2.6), seed: Math.random() * 99 });
+  else if (pr < .13 && z >= 1) S.patches.push({ kind: 'sun', x: S.camX + (Math.random() - .5) * viewW, y, rx: r * rand(2.5, 4), ry: r * rand(1.5, 2.2), seed: Math.random() * 99 });
+  else if (pr < .16 && z >= 2) S.patches.push({ kind: 'ice', x: S.camX + (Math.random() - .5) * viewW, y, rx: r * rand(3, 5), ry: r * rand(1.8, 2.6), seed: Math.random() * 99 });
+  if (Math.random() < .07) { const fx = S.camX + (Math.random() - .5) * viewW * .8; for (let k = 0; k < 5; k++) S.flk.push({ x: fx + Math.sin(k * .9) * r * .8, y: y + k * r * 1.1 }); }
+  if (S.t > 20 && Math.random() < .012 * (1 + .25 * lvl('aval'))) S.flk.push({ x: S.camX + (Math.random() - .5) * viewW * .7, y, orb: true });
+}
+
+/* ================= UPDATE ================= */
+const keys = {};
+function update(dt) {
+  S.t += dt;
+  const z = zoneIdx();
+  if (z !== S.zone) { S.zone = z; S.zoneT = 2.4; tone(659, .15); setTimeout(() => tone(988, .2), 120); track('zone', { zone: z }); }
+  if (S.zoneT > 0) S.zoneT -= dt;
+  if (S.hint > 0) S.hint -= dt;
+
+  // zoom eases toward the size-based target
+  const tScale = targetPx(S.r) / S.r;
+  S.scale += (tScale - S.scale) * Math.min(1, dt * 2.5);
+
+  // speed: screen speed ramps up over the run; world speed follows zoom
+  const screenSpeed = (320 + 320 * (1 - Math.exp(-S.t / 55))) * (S.aval > 0 ? 1.3 : 1);
+  S.y += screenSpeed / S.scale * dt;
+  S.dist += screenSpeed * dt / 30;
+
+  if (keys.ArrowLeft) S.tx -= 340 / S.scale * dt;
+  if (keys.ArrowRight) S.tx += 340 / S.scale * dt;
+  const grip = S.on === 'ice' ? 2.5 : 14;
+  S.x += (S.tx - S.x) * Math.min(1, dt * grip);
+  S.camX += (S.x - S.camX) * Math.min(1, dt * 5);
+
+  // terrain under the ball
+  S.on = null;
+  for (const p of S.patches) { const dx = (S.x - p.x) / p.rx, dy = (S.y - p.y) / p.ry; if (dx * dx + dy * dy < 1) S.on = p.kind; }
+  // fresh snow adds size (less as you get bigger); the warming day melts it (more as time passes)
+  let g = 2.6 * UP.pack() / Math.sqrt(S.r / 12);
+  if (S.on === 'powder') g *= 4; else if (S.on === 'ice') g = 0;
+  let melt = S.r * (.008 + .0008 * S.t + .000005 * S.t * S.t) * UP.cold();
+  if (S.on === 'sun') melt += 3 + S.r * .08;
+  S.r = clamp(S.r + (g - melt) * dt, 0, 2500);
+  if (S.on === 'powder' && Math.random() < dt * 20) puff(S.x + rand(-1, 1) * S.r, S.y, '#ffffff', 1, S.r * .25);
+  if (S.on === 'sun' && Math.random() < dt * 14) puff(S.x + rand(-1, 1) * S.r, S.y, '#9fd3f0', 1, S.r * .2);
+
+  if (S.inv > 0) S.inv -= dt;
+  if (S.aval > 0) S.aval -= dt;
+  if (S.comeback > 0) S.comeback -= dt;
+  if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) S.combo = 0; }
+  if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 30);
+
+  // spawning ahead, culling behind
+  const ahead = S.y + (H * .75) / S.scale + 120 / S.scale;
+  while (S.spawnY < ahead) { spawnRow(S.spawnY); S.spawnY += rand(115, 160) / S.scale; }
+  const behind = S.y - (H * .3) / S.scale - 400 / S.scale;
+  S.objs = S.objs.filter(o => !o.dead && o.y > behind - o.size * 3);
+  S.patches = S.patches.filter(p => p.y + p.ry > behind);
+  S.flk = S.flk.filter(f => !f.got && f.y > behind);
+
+  // collisions
+  for (const o of S.objs) {
+    if (o.vx) { o.x += o.vx * dt; if (Math.random() < dt * .4) o.vx *= -1; }
+    const dx = S.x - o.x, dy = S.y - o.y;
+    if (Math.abs(dx) < o.hw * .85 + S.r * .7 && Math.abs(dy) < o.size * .35 + S.r * .45) {
+      if (o.size <= S.r || S.aval > 0) smash(o); else crash(o, dx);
+      if (S.dead) return;
+    }
+  }
+  for (const f of S.flk) {
+    const d = Math.hypot(S.x - f.x, S.y - f.y);
+    if (d < S.r + (f.orb ? 18 : 10 * UP.magnet()) / S.scale) {
+      f.got = true;
+      if (f.orb) { S.aval = UP.aval(); tone(392, .3, 'sawtooth', .04); setTimeout(() => tone(784, .4, 'triangle', .05), 120); pop('AVALANCHE!', '#2a6f97', 30); track('avalanche'); }
+      else { S.flakesRun++; flakes++; tone(1320 + Math.random() * 200, .06, 'sine', .03); }
+    }
+  }
+
+  // trail of packed snow
+  S.trail.push({ x: S.x, y: S.y, r: S.r });
+  while (S.trail.length && S.trail[0].y < behind) S.trail.shift();
+  if (S.trail.length > 400) S.trail.shift();
+
+  S.peak = Math.max(S.peak, S.r);
+  S.score = Math.max(S.score, 0);
+  if (S.r < 5) gameOver(S.on === 'sun' ? 'Melted in the sun' : 'Melted away at ' + Math.round(tempC()) + '°C');
+  updateHUD();
+}
+
+function smash(o) {
+  o.dead = true;
+  const soft = 1 / (1 + Math.pow(S.r / 700, 2)); // diminishing returns past ~30 m
+  const gain = (o.size <= S.r ? Math.min(o.size * .13, S.r * .19) : S.r * .03) * UP.heavy() * soft;
+  S.r = Math.min(2500, S.r + gain);
+  S.combo = S.comboT > 0 ? Math.min(S.combo + 1, 10) : 1; S.comboT = 1.3;
+  const pts = Math.round(o.size * 2 * S.combo);
+  S.score += pts;
+  debris(o);
+  S.shake = Math.max(S.shake, Math.min(10, 1 + o.size / S.r * 5));
+  crunch(.05 + Math.min(.12, o.size / S.r * .1), .08 + Math.min(.2, o.size / S.r * .15), 600 + 600 * (1 - o.size / S.r));
+  if (S.combo >= 3 && S.combo % 1 === 0) pop('SMASH x' + S.combo, '#ff6b4a', 22 + S.combo);
+}
+function crash(o, dx) {
+  if (S.inv > 0) return;
+  const lost = S.r * UP.hard() + .8;
+  S.r -= lost; S.inv = .8; S.combo = 0; S.comboT = 0; S.comeback = 2.5;
+  S.tx = S.x + Math.sign(dx || 1) * (o.hw + S.r * 1.2);
+  for (let i = 0; i < 14; i++) puff(S.x, S.y, '#ffffff', 1, S.r * .6);
+  S.shake = 14; crunch(.2, .3, 300); tone(110, .25, 'triangle', .06);
+  if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+  pop('-' + sizeLabel(lost), '#e63946', 22);
+  if (S.r < 5) gameOver('Shattered on a ' + o.name);
+}
+
+/* ================= GAME OVER / REVIVE ================= */
+async function gameOver(reason) {
+  if (S.dead) return;
+  S.dead = true; mode = 'over'; S.reason = reason;
+  const m = meters();
+  if (m > best) { best = m; store.set('snow.best', best); }
+  if (!S.bonusPaid) { S.bonus = Math.floor(m / 20); S.flakesRun += S.bonus; flakes += S.bonus; S.bonusPaid = true; }
+  store.set('snow.flakes', flakes);
+  track('run_end', { meters: m, score: S.score, peak: S.peak, reason });
+  const run = S;
+  await new Promise(r => setTimeout(r, 900));
+  if (S !== run) return;
+  const games = store.get('snow.games', 0) + 1; store.set('snow.games', games);
+  if (!S.revived && games % 3 === 0) await Ads.interstitial('between_runs');
+  if (S !== run) return;
+  showOver();
+}
+function showOver() {
+  $('oReason').textContent = S.reason;
+  $('oDist').textContent = meters().toLocaleString() + ' m';
+  $('oScore').textContent = S.score.toLocaleString();
+  $('oPeak').textContent = sizeLabel(S.peak);
+  $('oBest').textContent = best.toLocaleString() + ' m';
+  $('reviveBtn').hidden = S.revived;
+  $('doubleBtn').hidden = S.doubled || !S.flakesRun;
+  $('oFlakes').textContent = '+' + S.flakesRun + ' flakes this run · ' + flakes.toLocaleString() + ' total';
+  $('overOv').classList.add('show');
+}
+$('reviveBtn').onclick = async () => {
+  $('overOv').classList.remove('show');
+  await Ads.rewarded('revive');
+  S.revived = true; S.dead = false; mode = 'play';
+  S.r = Math.max(18, S.peak * .5); S.inv = 2.5; S.comeback = 6;
+  const near = 900 / S.scale; S.objs = S.objs.filter(o => o.y < S.y - 50 || o.y > S.y + near);
+  pop('KEEP ROLLING', '#2a6f97', 28);
+};
+$('doubleBtn').onclick = async () => {
+  $('overOv').classList.remove('show');
+  await Ads.rewarded('double_flakes');
+  flakes += S.flakesRun; S.flakesRun *= 2; S.doubled = true; store.set('snow.flakes', flakes);
+  showOver();
+};
+$('againBtn').onclick = () => startRun();
+$('menuBtn').onclick = () => openMenu();
+$('playBtn').onclick = () => startRun();
+$('soundBtn').onclick = () => { muted = !muted; store.set('snow.muted', muted); $('soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; };
+function openMenu() {
+  mode = 'menu'; $('hud').hidden = true;
+  ['overOv', 'shopOv'].forEach(id => $(id).classList.remove('show'));
+  $('mBest').textContent = best.toLocaleString() + ' m'; $('mFlakes').textContent = flakes.toLocaleString();
+  $('soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
+  $('menuOv').classList.add('show');
+}
+
+/* ================= SHOP ================= */
+let shopTab = 'up', shopFrom = 'menu';
+$('shopBtn').onclick = () => { shopFrom = 'menu'; openShop(); };
+$('upFromOver').onclick = () => { shopFrom = 'over'; $('overOv').classList.remove('show'); shopTab = 'up'; openShop(); };
+$('shopClose').onclick = () => { $('shopOv').classList.remove('show'); if (shopFrom === 'over') showOver(); else openMenu(); };
+$('tabUp').onclick = () => { shopTab = 'up'; openShop(); };
+$('tabSkin').onclick = () => { shopTab = 'skin'; openShop(); };
+$('freeBtn').onclick = async () => {
+  const day = new Date().toDateString(), f = store.get('snow.free', { day, n: 0 });
+  if (f.day !== day) { f.day = day; f.n = 0; }
+  if (f.n >= 3) return;
+  $('shopOv').classList.remove('show');
+  await Ads.rewarded('free_flakes');
+  f.n++; store.set('snow.free', f); flakes += 100; store.set('snow.flakes', flakes); openShop();
+};
+function freeLeft() { const day = new Date().toDateString(), f = store.get('snow.free', { day, n: 0 }); return f.day === day ? 3 - f.n : 3; }
+function openShop() {
+  $('menuOv').classList.remove('show');
+  $('sFlakes').textContent = flakes.toLocaleString() + ' flakes';
+  $('tabUp').classList.toggle('on', shopTab === 'up'); $('tabSkin').classList.toggle('on', shopTab === 'skin');
+  const fl = freeLeft(); $('freeBtn').disabled = fl <= 0;
+  $('freeBtn').innerHTML = fl > 0 ? `Get 100 flakes <small>(${fl} left today)</small><span class="tag">AD</span>` : 'Free flakes back tomorrow';
+  const list = $('shopList'); list.innerHTML = '';
+  if (shopTab === 'up') {
+    for (const u of UPGRADES) {
+      const l = lvl(u.id), maxed = l >= u.max, cost = upCost(u, l);
+      const row = document.createElement('div'); row.className = 'shopItem';
+      row.innerHTML = `<div class="lvl" style="background:${u.col}">${l}</div><div class="grow"><b>${u.name}</b><span>${u.desc} · ${l ? u.fx(l) : 'not upgraded'}</span><div class="pips">${Array.from({ length: u.max }, (_, i) => `<div class="pip${i < l ? ' on' : ''}"></div>`).join('')}</div></div>`;
+      const b = document.createElement('button'); b.className = 'btn ' + (maxed ? 'ghost' : 'primary');
+      b.textContent = maxed ? 'Max' : cost.toLocaleString(); b.disabled = maxed || flakes < cost;
+      b.onclick = () => { if (flakes < cost || maxed) return; flakes -= cost; ups[u.id] = l + 1; store.set('snow.ups', ups); store.set('snow.flakes', flakes); tone(660, .1); setTimeout(() => tone(990, .14), 80); track('upgrade', { id: u.id, level: l + 1 }); openShop(); };
+      row.append(b); list.append(row);
+    }
+  } else {
+    for (const [id, sk] of Object.entries(SKINS)) {
+      const has = owned.includes(id), on = skinId === id;
+      const row = document.createElement('div'); row.className = 'shopItem';
+      row.innerHTML = `<div class="swatch" style="background:radial-gradient(circle at 35% 35%,${sk.base} 55%,${sk.dot} 56%,${sk.dot} 62%,${sk.base} 63%)"></div><div class="grow"><b>${sk.name}</b><span>${has ? (on ? 'Rolling with it' : 'Owned') : sk.price + ' flakes'}</span></div>`;
+      const b = document.createElement('button'); b.className = 'btn ' + (has ? 'ghost' : 'primary');
+      b.textContent = on ? 'Using' : has ? 'Use' : 'Buy'; b.disabled = on || (!has && flakes < sk.price);
+      b.onclick = () => { if (!has) { flakes -= sk.price; store.set('snow.flakes', flakes); owned.push(id); store.set('snow.skins', owned); track('buy_skin', { id }); } skinId = id; store.set('snow.skin', id); openShop(); };
+      row.append(b); list.append(row);
+    }
+    const row = document.createElement('div'); row.className = 'shopItem';
+    row.innerHTML = `<div class="swatch" style="background:var(--gold)"></div><div class="grow"><b>Remove ads</b><span>${Ads.removed ? 'Purchased (test)' : '$3.99 · test purchase in this prototype'}</span></div>`;
+    const b = document.createElement('button'); b.className = 'btn ' + (Ads.removed ? 'ghost' : 'primary'); b.textContent = Ads.removed ? 'Undo test' : 'Buy';
+    b.onclick = () => { store.set('snow.noads', !Ads.removed); track('iap_remove_ads'); openShop(); };
+    row.append(b); list.append(row);
+  }
+  $('shopOv').classList.add('show');
+}
+
+/* ================= HUD ================= */
+let lastHud = 0;
+function updateHUD() {
+  const t = now(); if (t - lastHud < 80) return; lastHud = t;
+  $('hDist').textContent = meters().toLocaleString() + ' m';
+  $('hScore').textContent = S.score.toLocaleString() + ' pts';
+  $('hSize').textContent = sizeLabel(S.r);
+  const tc = tempC();
+  $('hFlakes').textContent = flakes.toLocaleString() + ' flakes';
+  const te = $('hTemp'); te.textContent = (tc >= 0 ? '+' : '') + tc.toFixed(1) + '°C'; te.style.color = tc > -4 ? '#e63946' : tc > -8 ? '#f4a261' : '#2a6f97';
+}
+
+/* ================= EFFECTS ================= */
+const OBJ_COLORS = { cone: ['#7a4e2d'], flag: ['#e63946', '#1d3557'], bush: ['#2d6a4f', '#ffffff'], skier: ['#ff6b4a', '#1d3557'], snowman: ['#ffffff', '#ff8c42'], fence: ['#8b5a2b'], tree: ['#2d6a4f', '#1b4332', '#6b4226'], car: ['#e63946', '#a8dadc'], cabin: ['#8b5a2b', '#ffffff', '#ffd166'], tower: ['#8d99ae', '#2b2d42'], lodge: ['#9c6644', '#ffffff', '#ffd166'], church: ['#e9ecef', '#c1121f'], spire: ['#a8dadc', '#e0fbfc'], block: ['#adb5bd', '#ffd166', '#495057'], rock: ['#6c757d', '#adb5bd'], mound: ['#ffffff'] };
+function debris(o) {
+  if (reducedMotion) return;
+  const cols = OBJ_COLORS[o.type] || ['#999'];
+  const n = Math.min(18, 6 + Math.round(o.size / S.r * 10));
+  for (let i = 0; i < n; i++) S.parts.push({ x: o.x, y: o.y, z: o.size * .8, vx: rand(-1, 1) * o.size * 2.5, vy: rand(-.4, 1) * o.size * 2, vz: rand(.5, 1.6) * o.size * 3, s: o.size * rand(.12, .3), c: cols[i % cols.length], life: 0, max: rand(.6, 1), rot: Math.random() * 6 });
+  for (let i = 0; i < 4; i++) puff(o.x, o.y, '#ffffff', 1, o.size * .5);
+}
+function puff(x, y, c, n, s) {
+  if (reducedMotion) return;
+  for (let i = 0; i < n; i++) S.parts.push({ x, y, z: 0, vx: rand(-1, 1) * s * 3, vy: rand(-1, 1) * s * 2, vz: rand(.3, 1) * s * 3, s: s * rand(.4, .9), c, life: 0, max: rand(.4, .7), puff: true });
+}
+function pop(text, color, size) { S.pops.push({ text, color, size, t: 0 }); }
+
+/* ================= RENDER ================= */
+function ws(wx, wy) { return [W / 2 + (wx - S.camX) * S.scale, H * .3 + (wy - S.y) * S.scale]; }
+function ellipse(x, y, rx, ry, fill) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, 6.283); ctx.fillStyle = fill; ctx.fill(); }
+function hash(n) { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+function drawObj(o, t) {
+  const [sx, sy] = ws(o.x, o.y), s = o.size * S.scale;
+  if (sy < -s * 4 || sy > H + s * 2 || sx < -s * 3 - 50 || sx > W + s * 3 + 50) return;
+  const danger = o.size > S.r && S.aval <= 0;
+  ellipse(sx + s * .15, sy, o.hw * S.scale * 1.05, s * .28, 'rgba(60,90,130,.16)');
+  if (danger) {
+    const pul = .55 + .45 * Math.sin(t / 160);
+    ctx.lineWidth = Math.max(2, s * .06); ctx.strokeStyle = `rgba(230,57,70,${.45 + .4 * pul})`;
+    ctx.beginPath(); ctx.ellipse(sx, sy, o.hw * S.scale * 1.15 + 4, s * .34 + 3, 0, 0, 6.283); ctx.stroke();
+  }
+  const h = hash(o.seed);
+  ctx.save(); ctx.translate(sx, sy);
+  switch (o.type) {
+    case 'cone': ellipse(0, -s * .3, s * .35, s * .5, '#7a4e2d'); ellipse(0, -s * .45, s * .22, s * .16, '#a47148'); break;
+    case 'mound': ellipse(0, -s * .2, s * .9, s * .45, '#ffffff'); ellipse(-s * .2, -s * .3, s * .4, s * .2, '#f7fbff'); break;
+    case 'flag':
+      ctx.fillStyle = '#495057'; ctx.fillRect(-s * .05, -s * 2, s * .1, s * 2);
+      ctx.fillStyle = h > .5 ? '#e63946' : '#1d70b8'; ctx.beginPath(); ctx.moveTo(s * .05, -s * 2); ctx.lineTo(s * .9, -s * 1.7); ctx.lineTo(s * .05, -s * 1.4); ctx.fill(); break;
+    case 'bush': ellipse(0, -s * .45, s * .9, s * .55, '#2d6a4f'); ellipse(-s * .2, -s * .75, s * .55, s * .25, '#ffffff'); break;
+    case 'skier': {
+      const lean = Math.sign(o.vx) * .3;
+      ctx.fillStyle = '#1d3557'; ctx.save(); ctx.rotate(lean); ctx.fillRect(-s * .5, -s * .08, s * 1.2, s * .1); ctx.restore();
+      ctx.fillStyle = o.col; ctx.beginPath(); ctx.roundRect(-s * .28, -s * 1.3, s * .56, s * .8, s * .2); ctx.fill();
+      ctx.fillStyle = '#1d3557'; ctx.fillRect(-s * .22, -s * .55, s * .16, s * .5); ctx.fillRect(s * .06, -s * .55, s * .16, s * .5);
+      ellipse(0, -s * 1.5, s * .24, s * .24, '#f4c7a1'); ellipse(0, -s * 1.62, s * .26, s * .14, o.col); break;
+    }
+    case 'snowman':
+      ellipse(0, -s * .5, s * .6, s * .55, '#ffffff'); ellipse(0, -s * 1.25, s * .42, s * .4, '#ffffff'); ellipse(0, -s * 1.85, s * .3, s * .3, '#ffffff');
+      ctx.fillStyle = '#ff8c42'; ctx.beginPath(); ctx.moveTo(0, -s * 1.85); ctx.lineTo(s * .4, -s * 1.8); ctx.lineTo(0, -s * 1.75); ctx.fill();
+      ellipse(-s * .1, -s * 1.95, s * .04, s * .04, '#222'); ellipse(s * .1, -s * 1.95, s * .04, s * .04, '#222');
+      ctx.fillStyle = o.col; ctx.fillRect(-s * .32, -s * 1.62, s * .64, s * .12); break;
+    case 'fence':
+      ctx.fillStyle = '#8b5a2b';
+      for (let i = -2; i <= 2; i++) ctx.fillRect(i * s * .42 - s * .06, -s * .9, s * .12, s * .9);
+      ctx.fillRect(-s * .95, -s * .75, s * 1.9, s * .12); ctx.fillRect(-s * .95, -s * .42, s * 1.9, s * .12);
+      ctx.fillStyle = '#fff'; ctx.fillRect(-s * .95, -s * .8, s * 1.9, s * .06); break;
+    case 'tree':
+      ctx.fillStyle = '#6b4226'; ctx.fillRect(-s * .1, -s * .5, s * .2, s * .5);
+      for (let i = 0; i < 3; i++) {
+        const w = s * (.8 - i * .2), yb = -s * (.4 + i * .65);
+        ctx.fillStyle = i % 2 ? '#1b4332' : '#2d6a4f';
+        ctx.beginPath(); ctx.moveTo(-w, yb); ctx.lineTo(0, yb - s * 1.0); ctx.lineTo(w, yb); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-w * .35, yb - s * .65); ctx.lineTo(0, yb - s * 1.0); ctx.lineTo(w * .35, yb - s * .65); ctx.fill();
+      } break;
+    case 'car':
+      ctx.fillStyle = o.col; ctx.beginPath(); ctx.roundRect(-s, -s * .75, s * 2, s * .6, s * .2); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-s * .6, -s * 1.15, s * 1.2, s * .5, s * .2); ctx.fill();
+      ctx.fillStyle = '#a8dadc'; ctx.fillRect(-s * .5, -s * 1.05, s * .45, s * .3); ctx.fillRect(s * .05, -s * 1.05, s * .45, s * .3);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-s * .6, -s * 1.22, s * 1.2, s * .14, s * .07); ctx.fill();
+      ellipse(-s * .6, -s * .15, s * .2, s * .2, '#222'); ellipse(s * .6, -s * .15, s * .2, s * .2, '#222'); break;
+    case 'cabin': case 'lodge': {
+      const wide = o.type === 'lodge' ? 1.1 : .95, ht = o.type === 'lodge' ? 1.1 : .9;
+      ctx.fillStyle = o.type === 'lodge' ? '#9c6644' : '#8b5a2b'; ctx.fillRect(-s * wide, -s * ht, s * wide * 2, s * ht);
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(-s * wide * 1.15, -s * ht); ctx.lineTo(0, -s * (ht + .7)); ctx.lineTo(s * wide * 1.15, -s * ht); ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      const nw = o.type === 'lodge' ? 4 : 2;
+      for (let i = 0; i < nw; i++) ctx.fillRect(-s * wide + s * wide * 2 * (i + .5) / nw - s * .11, -s * ht * .7, s * .22, s * .22);
+      ctx.fillStyle = '#5a3a1e'; ctx.fillRect(-s * .12, -s * .4, s * .24, s * .4); break;
+    }
+    case 'tower':
+      ctx.fillStyle = '#8d99ae'; ctx.fillRect(-s * .1, -s * 3, s * .2, s * 3);
+      ctx.fillStyle = '#2b2d42'; ctx.fillRect(-s * .6, -s * 3, s * 1.2, s * .14);
+      ctx.strokeStyle = 'rgba(43,45,66,.5)'; ctx.lineWidth = Math.max(1, s * .03);
+      ctx.beginPath(); ctx.moveTo(-s * .55, -s * 2.9); ctx.lineTo(-s * .55, -s * 6); ctx.moveTo(s * .55, -s * 2.9); ctx.lineTo(s * .55, -s * 6); ctx.stroke(); break;
+    case 'church':
+      ctx.fillStyle = '#e9ecef'; ctx.fillRect(-s * .7, -s * 1.1, s * 1.4, s * 1.1); ctx.fillRect(-s * .25, -s * 2.1, s * .5, s * 1);
+      ctx.fillStyle = '#c1121f'; ctx.beginPath(); ctx.moveTo(-s * .32, -s * 2.1); ctx.lineTo(0, -s * 2.9); ctx.lineTo(s * .32, -s * 2.1); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-s * .8, -s * 1.1); ctx.lineTo(0, -s * 1.6); ctx.lineTo(s * .8, -s * 1.1); ctx.fill();
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(-s * .08, -s * 1.8, s * .16, s * .25); break;
+    case 'spire':
+      for (let i = -1; i <= 1; i++) { ctx.fillStyle = i === 0 ? '#bfe3f2' : '#a8dadc'; ctx.beginPath(); ctx.moveTo(i * s * .4 - s * .3, 0); ctx.lineTo(i * s * .4, -s * (i === 0 ? 2.6 : 1.7)); ctx.lineTo(i * s * .4 + s * .3, 0); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(-s * .05, -s * .2); ctx.lineTo(0, -s * 2.5); ctx.lineTo(s * .12, -s * .2); ctx.fill(); break;
+    case 'block':
+      ctx.fillStyle = '#adb5bd'; ctx.fillRect(-s * .9, -s * 2.6, s * 1.8, s * 2.6);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-s * .95, -s * 2.7, s * 1.9, s * .14);
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) { ctx.fillStyle = hash(o.seed + r * 7 + c) > .45 ? '#ffd166' : '#495057'; ctx.fillRect(-s * .75 + c * s * .42, -s * 2.4 + r * s * .38, s * .22, s * .2); } break;
+    default: { // boulder
+      ctx.fillStyle = '#6c757d'; ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = Math.PI + i * Math.PI / 7, rr = s * (.85 + hash(o.seed + i) * .3); const px = Math.cos(a) * rr, py = Math.sin(a) * rr * .9; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#868e96'; ctx.beginPath(); ctx.ellipse(-s * .2, -s * .45, s * .35, s * .22, -.3, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(-s * .05, -s * .8, s * .45, s * .16, 0, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawBall(t) {
+  const [sx, sy] = ws(S.x, S.y), R = S.r * S.scale, sk = SKINS[skinId] || SKINS.classic;
+  if (S.inv > 0 && Math.floor(t / 90) % 2 === 0) return;
+  ellipse(sx + R * .25, sy, R * 1.0, R * .32, 'rgba(60,90,130,.22)');
+  const cy = sy - R * .9;
+  if (S.aval > 0) { const g = ctx.createRadialGradient(sx, cy, R * .8, sx, cy, R * 1.6); g.addColorStop(0, 'rgba(120,200,255,.6)'); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, cy, R * 1.6, 0, 6.283); ctx.fill(); }
+  const gr = ctx.createRadialGradient(sx - R * .35, cy - R * .4, R * .1, sx, cy, R);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(.55, sk.base); gr.addColorStop(1, sk.shade);
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, cy, R, 0, 6.283); ctx.fill();
+  // rolling speckles: points on a sphere rotated by distance travelled
+  const th = S.y / Math.max(S.r, 1);
+  ctx.save(); ctx.beginPath(); ctx.arc(sx, cy, R, 0, 6.283); ctx.clip();
+  for (let i = 0; i < 22; i++) {
+    const la = (hash(i + 3) - .5) * Math.PI, lo = hash(i + 50) * Math.PI * 2;
+    const x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = Math.cos(la) * Math.cos(lo);
+    const y2 = y * Math.cos(th) - z * Math.sin(th), z2 = y * Math.sin(th) + z * Math.cos(th);
+    if (z2 < 0) continue;
+    const big = skinId === 'leopard' ? 1.8 : skinId === 'candy' ? 1.4 : 1;
+    ctx.fillStyle = sk.dot; ctx.globalAlpha = .35 + .6 * z2;
+    ctx.beginPath(); ctx.ellipse(sx + x * R * .92, cy - y2 * R * .92, R * .09 * big * (.5 + .5 * z2), R * .09 * big * z2 + .5, 0, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.restore();
+}
+
+function render(t) {
+  const z = ZONES[S ? S.zone : 0];
+  ctx.fillStyle = z.bg; ctx.fillRect(0, 0, W, H);
+  if (!S) return;
+  ctx.save();
+  if (S.shake > 0 && !reducedMotion) ctx.translate(rand(-1, 1) * S.shake, rand(-1, 1) * S.shake);
+
+  // snow sparkle + wind ridges, scrolling with the world
+  const off = S.y * S.scale;
+  for (let i = 0; i < 70; i++) {
+    const x = hash(i) * W, y = ((hash(i + 99) * H * 1.4 - off * .999) % (H * 1.4) + H * 1.4) % (H * 1.4) - H * .2;
+    ctx.fillStyle = i % 3 ? 'rgba(170,200,230,.35)' : 'rgba(255,255,255,.95)';
+    if (i % 7 === 0) { ctx.fillRect(x - 14, y, 28, 1.5); } else ctx.fillRect(x, y, 2, 2);
+  }
+  // patches
+  for (const p of S.patches) {
+    const [sx, sy] = ws(p.x, p.y), rx = p.rx * S.scale, ry = p.ry * S.scale;
+    if (sy + ry < 0 || sy - ry > H) continue;
+    if (p.kind === 'powder') { ellipse(sx, sy, rx + 3, ry + 3, 'rgba(150,200,240,.45)'); ellipse(sx, sy, rx, ry, '#ffffff'); for (let k = 0; k < 6; k++) { const a = hash(p.seed + k) * 6.28, d = hash(p.seed + k + 9) * .7; ellipse(sx + Math.cos(a) * rx * d, sy + Math.sin(a) * ry * d, 3, 3, (Math.floor(t / 200 + k) % 3) ? '#d8ecff' : '#ffffff'); } }
+    else if (p.kind === 'ice') { ellipse(sx, sy, rx, ry, 'rgba(160,215,240,.75)'); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx - rx * .5, sy - ry * .2); ctx.lineTo(sx + rx * .2, sy - ry * .5); ctx.stroke(); }
+    else { ellipse(sx, sy, rx, ry, 'rgba(255,200,90,.35)'); ellipse(sx, sy, rx * .7, ry * .7, 'rgba(120,185,230,.45)'); }
+  }
+  // packed-snow trail
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [col, wf] of [['#d9e5f1', 1.3], ['#e4edf6', .8]]) {
+    ctx.strokeStyle = col;
+    for (let i = 1; i < S.trail.length; i++) {
+      const a = S.trail[i - 1], b = S.trail[i];
+      const [ax, ay] = ws(a.x, a.y), [bx, by] = ws(b.x, b.y);
+      ctx.lineWidth = b.r * S.scale * wf; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    }
+  }
+  // flakes + orbs
+  for (const f of S.flk) {
+    const [sx, sy] = ws(f.x, f.y); if (sy < -30 || sy > H + 30) continue;
+    if (f.orb) { const pul = 1 + .15 * Math.sin(t / 120); ellipse(sx, sy - 18, 16 * pul, 16 * pul, 'rgba(120,200,255,.5)'); ellipse(sx, sy - 18, 9, 9, '#2a6f97'); }
+    else { ctx.save(); ctx.translate(sx, sy - 10); ctx.rotate(t / 600); ctx.strokeStyle = '#3a86c8'; ctx.lineWidth = 2.2; ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.moveTo(Math.cos(a) * 7, Math.sin(a) * 7); ctx.lineTo(-Math.cos(a) * 7, -Math.sin(a) * 7); } ctx.stroke(); ctx.restore(); }
+  }
+  // depth-sorted objects + ball
+  const sorted = S.objs.slice().sort((a, b) => a.y - b.y);
+  let ballDrawn = false;
+  for (const o of sorted) { if (!ballDrawn && o.y > S.y) { if (!S.dead) drawBall(t); ballDrawn = true; } drawObj(o, t); }
+  if (!ballDrawn && !S.dead) drawBall(t);
+
+  // particles
+  for (let i = S.parts.length - 1; i >= 0; i--) {
+    const p = S.parts[i];
+    if (p.life > p.max) { S.parts.splice(i, 1); continue; }
+    const [sx, sy] = ws(p.x, p.y), k = p.life / p.max;
+    ctx.globalAlpha = 1 - k;
+    if (p.puff) ellipse(sx, sy - p.z * S.scale, p.s * S.scale * (1 + k), p.s * S.scale * (1 + k), p.c);
+    else { ctx.fillStyle = p.c; ctx.save(); ctx.translate(sx, sy - p.z * S.scale); ctx.rotate(p.rot + k * 6); const q = p.s * S.scale; ctx.fillRect(-q / 2, -q / 2, q, q); ctx.restore(); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // text: zone banner, combo pops, hint
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const disp = getComputedStyle(document.body).getPropertyValue('--display');
+  if (S.zoneT > 0 && S.zone > 0) {
+    const a = Math.min(1, S.zoneT, (2.4 - S.zoneT) * 4);
+    ctx.globalAlpha = a; ctx.font = `400 15px ${disp}`; ctx.fillStyle = '#5c7391'; ctx.fillText('NOW ENTERING', W / 2, H * .52);
+    ctx.font = `400 40px ${disp}`; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.strokeText(ZONES[S.zone].name, W / 2, H * .52 + 34); ctx.fillStyle = '#1d3557'; ctx.fillText(ZONES[S.zone].name, W / 2, H * .52 + 34); ctx.globalAlpha = 1;
+  }
+  const [bx, by] = ws(S.x, S.y);
+  for (let i = S.pops.length - 1; i >= 0; i--) {
+    const p = S.pops[i]; if (p.t > 1.1) { S.pops.splice(i, 1); continue; }
+    ctx.globalAlpha = 1 - Math.pow(p.t / 1.1, 2); ctx.font = `400 ${p.size}px ${disp}`;
+    const yy = by - S.r * S.scale * 2.2 - 20 - p.t * 50 - i * 4;
+    ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText(p.text, bx, yy); ctx.fillStyle = p.color; ctx.fillText(p.text, bx, yy); ctx.globalAlpha = 1;
+  }
+  if (S.hint > 0 && mode === 'play') {
+    ctx.globalAlpha = Math.min(1, S.hint); ctx.font = `400 20px ${disp}`;
+    ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
+    const lines = ['Drag left and right to steer', 'Red ring = bigger than you'];
+    lines.forEach((l, i) => { ctx.strokeText(l, W / 2, H * .82 + i * 28); ctx.fillStyle = '#1d3557'; ctx.fillText(l, W / 2, H * .82 + i * 28); });
+    ctx.globalAlpha = 1;
+  }
+}
+
+function stepParticles(dt) {
+  for (const p of S.parts) { p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.puff) { p.z += p.vz * dt; p.vz -= S.r * 20 * dt + 400 * dt; if (p.z < 0) { p.z = 0; p.vz *= -.3; p.vx *= .6; } } else p.z += p.vz * dt * .3; }
+  for (const p of S.pops) p.t += dt;
+}
+
+/* ================= LOOP ================= */
+let last = now();
+function frame(t) {
+  const dt = Math.min(.033, (t - last) / 1000); last = t;
+  if (S) {
+    if (mode === 'play') update(dt);
+    else if (mode === 'menu') { S.y += 60 / S.scale * dt; const ahead = S.y + H / S.scale; while (S.spawnY < ahead) { spawnRow(S.spawnY); S.spawnY += rand(115, 160) / S.scale; } S.objs = S.objs.filter(o => o.y > S.y - H / S.scale); }
+    stepParticles(dt);
+  }
+  render(t);
+  requestAnimationFrame(frame);
+}
+
+/* ================= INPUT ================= */
+let drag = null;
+cv.addEventListener('pointerdown', e => { if (mode !== 'play') return; drag = { x: e.clientX }; cv.setPointerCapture(e.pointerId); try { ac(); } catch (er) {} });
+cv.addEventListener('pointermove', e => { if (!drag || mode !== 'play') return; const dx = e.clientX - drag.x; drag.x = e.clientX; S.tx += dx * 1.25 / S.scale; });
+cv.addEventListener('pointerup', () => { drag = null; });
+cv.addEventListener('pointercancel', () => { drag = null; });
+addEventListener('keydown', e => { keys[e.key] = true; });
+addEventListener('keyup', e => { keys[e.key] = false; });
+
+window.snowball = { get S() { return S; }, startRun, update, smash, TYPES, UPGRADES, setUps(o) { ups = o; }, gameOver };
+
+// idle scene behind the menu
+S = newState(12); S.spawnY = 200 / S.scale;
+openMenu();
+requestAnimationFrame(frame);
+</script>
+
+</html>
